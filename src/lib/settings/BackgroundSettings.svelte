@@ -1,5 +1,5 @@
 <script>
-  import { isDark, bgConfig, solidPresets, gradientPresets, dynamicPresets, getDynamicPreviewStyle, bgImages, bgImageUrls, saveBgImages, randomSourceKeys, BACKGROUND_PRESET_LIMIT } from '../stores.js'
+  import { isDark, bgConfig, solidPresets, gradientPresets, dynamicPresets, getDynamicPreviewStyle, bgImages, bgImageUrls, saveBgImages, ensureBgImagesLoaded, randomSourceKeys, BACKGROUND_PRESET_LIMIT } from '../stores.js'
   import { getCachedDynamicThumbnail, getDynamicThumbnailKey, requestDynamicThumbnail } from '../dynamicBackgroundRuntime.js'
   import { t } from '../i18n.js'
   import CheckMark from './CheckMark.svelte'
@@ -67,6 +67,10 @@
     }
   })
 
+  $effect(() => {
+    if ($bgConfig.type === 'image') ensureBgImagesLoaded()
+  })
+
   // 上传的图片按屏幕实际像素缩放（1920 ~ 3840），高分屏上不会发虚，又不会存下过大的原图
   const resizeBgBlob = async (file) => {
     const bitmap = await createImageBitmap(file)
@@ -83,6 +87,7 @@
 
   const handleBgUpload = async (event) => {
     const input = event.currentTarget
+    await ensureBgImagesLoaded()
     const remaining = BACKGROUND_PRESET_LIMIT - $bgImages.length
     if (remaining <= 0) return
     const newBlobs = await Promise.all(Array.from(input.files || []).slice(0, remaining).map(resizeBgBlob))

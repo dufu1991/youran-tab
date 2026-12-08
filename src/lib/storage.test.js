@@ -175,6 +175,26 @@ describe('initStorage', () => {
     await storage.setItem('newtab_mode', 'dark')
     expect(localStorage.getItem('newtab_mode')).toBe('"dark"')
   })
+
+  test('应用启动后写入语言默认值，首次运行的存储快照仍为空', async () => {
+    const storage = await loadStorage(null)
+    await storage.setItem('newtab_locale', 'auto')
+
+    expect(storage.storageKeys()).toEqual(['newtab_locale'])
+    expect(storage.initialStorageKeys()).toEqual([])
+  })
+
+  test('同时尝试时，本地存储只写入一次性标记一次', async () => {
+    const storage = await loadStorage(null)
+    const marker = 'youran_onboarding_seen'
+    const results = await Promise.all([
+      storage.setItemIfAbsent(marker, true),
+      storage.setItemIfAbsent(marker, false),
+    ])
+
+    expect(results).toEqual([true, false])
+    expect(storage.getItem(marker)).toBe(true)
+  })
 })
 
 describe('扩展存储读写', () => {
@@ -198,6 +218,18 @@ describe('扩展存储读写', () => {
     const storage = await loadStorage(fake)
     await storage.setItem('newtab_default', { radius: 10, cols: 4 })
     expect(fake.calls.set).toBe(0)
+  })
+
+  test('只在扩展存储中没有标记时写入', async () => {
+    const fake = createFakeExtension({ [STORAGE_VERSION_KEY]: 1 })
+    const firstTab = await loadStorage(fake)
+    const secondTab = await loadStorage(fake)
+    const marker = 'youran_onboarding_seen'
+
+    expect(await firstTab.setItemIfAbsent(marker, true)).toBe(true)
+    expect(await secondTab.setItemIfAbsent(marker, false)).toBe(false)
+    expect(fake.calls.set).toBe(1)
+    expect(fake.data.get(marker)).toBe(true)
   })
 
   test('其他页面的修改和删除会通知监听者', async () => {

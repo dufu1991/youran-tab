@@ -4,7 +4,7 @@ import { normalizeSiteTree, removeItemFromTree, updateItemTree } from './folders
 import { SEARCH_ENGINES, AI_PROVIDERS, findTarget } from './searchProviders.js'
 import { t } from './i18n.js'
 import { loadFromStorage, persistedWritable } from './persisted.js'
-import { getItem, hasItem, removeItem, setItem, storageKeys, usesExtensionStorage } from './storage.js'
+import { getItem, hasItem, initialStorageKeys, removeItem, setItem, storageKeys, usesExtensionStorage } from './storage.js'
 import { getInitialBackgroundType, hasExistingNewtabData, migrateAiProviderId, migrateAiProviderIds, migrateFolderIconsToDefault } from './configMigrations.js'
 import { KNOWN_SITE_URLS_KEY, PENDING_SITES_KEY, SITE_FOLDERS_KEY, collectSiteFolders, collectSiteUrls, mergePendingSites } from './pendingSites.js'
 
@@ -13,7 +13,7 @@ const STORAGE_KEY_THEME = 'newtab_theme'
 const STORAGE_KEY_MODE = 'newtab_mode'
 export const BACKGROUND_PRESET_LIMIT = 18
 const BACKGROUND_PRESET_STORAGE_VERSION = 5
-const hadExistingNewtabData = hasExistingNewtabData(storageKeys())
+const hadExistingNewtabData = hasExistingNewtabData(initialStorageKeys())
 
 const defaultSites = [
   { id: '1', name: 'Google', url: 'https://google.com', iconSource: 'custom', customIcon: 'logos/google.svg' },
@@ -75,7 +75,7 @@ const createSitesStore = () => {
 }
 
 const createThemeStore = () => {
-  const initial = loadFromStorage(STORAGE_KEY_THEME, 'default')
+  const initial = loadFromStorage(STORAGE_KEY_THEME, 'bento')
   const { subscribe, set } = persistedWritable(STORAGE_KEY_THEME, initial)
 
   return { subscribe, set }
@@ -928,6 +928,19 @@ const STORAGE_KEY_BG = 'newtab_bg'
 const BG_CONFIG_STORAGE_VERSION = 2
 const randomScopeKeys = ['solid', 'gradient', 'image', 'dynamic']
 const defaultRandomScopeKeys = ['solid', 'gradient', 'dynamic']
+const defaultBgConfig = {
+  version: BG_CONFIG_STORAGE_VERSION,
+  type: 'random',
+  solidDarkId: 0,
+  solidLightId: 0,
+  gradientDarkId: 0,
+  gradientLightId: 0,
+  imageId: 0,
+  dynamicDarkId: 0,
+  dynamicLightId: 0,
+  randomScopes: defaultRandomScopeKeys,
+  randomSource: 'generate',
+}
 
 const normalizeRandomScopes = (value) => {
   if (Array.isArray(value)) {
@@ -955,7 +968,7 @@ const isAllRandomScopes = (value) => {
 const createBgConfigStore = () => {
   const hasStoredBackground = hasItem(STORAGE_KEY_BG)
   const initialBackgroundType = getInitialBackgroundType({ hasStoredBackground, hasExistingData: hadExistingNewtabData })
-  const defaults = { version: BG_CONFIG_STORAGE_VERSION, type: initialBackgroundType || 'random', solidDarkId: 0, solidLightId: 0, gradientDarkId: 0, gradientLightId: 0, imageId: 0, dynamicDarkId: 0, dynamicLightId: 0, randomScopes: defaultRandomScopeKeys, randomSource: 'generate' }
+  const defaults = { ...defaultBgConfig, type: initialBackgroundType ?? defaultBgConfig.type }
   const initial = loadFromStorage(STORAGE_KEY_BG, defaults)
   // 旧字段迁移
   const { images, solid, solidId, gradientId, randomScope, ...rest } = { ...defaults, ...initial }
@@ -1010,23 +1023,43 @@ const setBgImageBlobs = (blobs) => {
   }
 }
 
+let bgImagesLoadPromise = null
+
+export const ensureBgImagesLoaded = () => {
+  bgImagesLoadPromise ??= getImages()
+    .then(async (raw) => {
+      // 过滤掉旧的非 Blob 数据（如之前存的 base64 字符串）
+      const list = Array.isArray(raw) ? raw : []
+      let blobs = list.filter((b) => b instanceof Blob)
+      if (blobs.length > BACKGROUND_PRESET_LIMIT) {
+        blobs = blobs.slice(0, BACKGROUND_PRESET_LIMIT)
+        await saveImages(blobs)
+      } else if (blobs.length !== list.length) {
+        await saveImages(blobs)
+      }
+      setBgImageBlobs(blobs)
+    })
+    .catch(() => {})
+    .finally(() => bgImagesReady.set(true))
+  return bgImagesLoadPromise
+}
+
 export const saveBgImages = async (blobs) => {
+  bgImagesLoadPromise = Promise.resolve()
+  bgImagesReady.set(true)
   const nextBlobs = blobs.slice(0, BACKGROUND_PRESET_LIMIT)
   setBgImageBlobs(nextBlobs)
   await saveImages(nextBlobs)
 }
 
-getImages().then(async (raw) => {
-  // 过滤掉旧的非 Blob 数据（如之前存的 base64 字符串）
-  let blobs = (raw || []).filter((b) => b instanceof Blob)
-  if (blobs.length > BACKGROUND_PRESET_LIMIT) {
-    blobs = blobs.slice(0, BACKGROUND_PRESET_LIMIT)
-    await saveImages(blobs)
-  } else if (blobs.length !== raw.length) {
-    await saveImages(blobs)
-  }
-  setBgImageBlobs(blobs)
-}).finally(() => bgImagesReady.set(true))
+const needsBgImages = (config) => (
+  config?.type === 'image'
+  || (config?.type === 'random' && normalizeRandomScopes(config.randomScopes || config.randomScope).includes('image'))
+)
+
+bgConfig.subscribe((config) => {
+  if (needsBgImages(config)) ensureBgImagesLoaded()
+})
 
 const randomBgTrigger = writable(0)
 let randomBgCache = null
@@ -1203,11 +1236,11 @@ export const activeDynamicBg = derived(resolvedBg, ($bg) => $bg.dynamic)
 
 // 重置所有设置（保留站点数据、点击计数和背景图片）
 export const resetAllSettings = async () => {
-  const keepKeys = [STORAGE_KEY_SITES, STORAGE_KEY_CLICKS]
+  const keepKeys = [STORAGE_KEY_SITES, STORAGE_KEY_CLICKS, STORAGE_KEY_BG]
   const allKeys = storageKeys().filter(
     (k) => k.startsWith('newtab_') && !keepKeys.includes(k)
   )
-  // 扩展存储是异步写入，删除完成后再刷新，避免刷新后读到旧设置
-  await Promise.all(allKeys.map((k) => removeItem(k)))
+  // 背景配置直接恢复默认值，避免保留的站点数据触发旧版背景迁移
+  await Promise.all([...allKeys.map((k) => removeItem(k)), setItem(STORAGE_KEY_BG, defaultBgConfig)])
   location.reload()
 }

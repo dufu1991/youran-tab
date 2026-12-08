@@ -42,6 +42,7 @@
   let tabSearch = $state('')
   let selectedBrowserTabIds = $state([])
   let folderForm = $state(null)
+  let urlInput = $state(null)
 
   let backdropPointerStarted = false
 
@@ -55,6 +56,7 @@
   let activeSource = $derived(iconSource || 'auto')
   let fullUrl = $derived(url.includes('://') ? url : 'https://' + url)
   let hasUrl = $derived(url.trim().length > 0)
+  let canSaveSite = $derived(hasUrl && name.trim().length > 0)
   // 「自动」预览显示真正会用到的图标：输入停顿后按顺序探测，避免显示浏览器的默认地球图标
   let autoPreview = $state('')
 
@@ -125,6 +127,7 @@
 
   onMount(async () => {
     if (isEdit) return
+    urlInput?.focus()
     browserTabEntries = await queryCurrentWindowTabs()
   })
 
@@ -171,7 +174,7 @@
   }
 
   const applyBrowserTab = (tab) => {
-    name = tab.title.trim() || tab.url
+    if (!hasManualNameInput) name = tab.title.trim() || tab.url
     url = tab.url
     if (iconSource === 'custom') iconSource = 'auto'
   }
@@ -237,10 +240,9 @@
       return
     }
 
-    if (!name.trim()) return
-    if (!url.trim()) return
-    let finalUrl = url.trim()
-    if (!/^https?:\/\//.test(finalUrl)) finalUrl = 'https://' + finalUrl
+    if (!canSaveSite) return
+    const trimmedUrl = url.trim()
+    const finalUrl = /^https?:\/\//i.test(trimmedUrl) ? trimmedUrl : 'https://' + trimmedUrl
     const data = { name: name.trim(), url: finalUrl, iconSource, iconRadius }
     if (iconSource === 'custom') {
       data.customIcon = customIcon
@@ -291,6 +293,21 @@
           <div class="h-full min-h-0 overflow-y-auto pl-1 pr-1 space-y-3">
 
             <div>
+              <label class="block text-sm mb-1 not-dark:text-neutral-600 dark:text-neutral-400" for="site-url">{$t('site.url')}</label>
+              <input
+                id="site-url"
+                type="text"
+                bind:this={urlInput}
+                bind:value={url}
+                disabled={useBatchTabs}
+                placeholder={$t('site.urlPh')}
+                aria-describedby="site-url-hint"
+                class="w-full px-3 py-2 border rounded-lg focus:outline-none focus:ring-2 disabled:cursor-not-allowed not-dark:bg-white not-dark:border-neutral-300 not-dark:focus:ring-neutral-800 not-dark:disabled:bg-neutral-100 not-dark:disabled:text-neutral-400 dark:bg-neutral-700 dark:border-neutral-600 dark:text-white dark:focus:ring-neutral-400 dark:disabled:bg-neutral-800 dark:disabled:text-neutral-500"
+              />
+              <p id="site-url-hint" class="mt-1 text-xs not-dark:text-neutral-500 dark:text-neutral-400">{$t('site.urlHint')}</p>
+            </div>
+
+            <div>
               <label class="block text-sm mb-1 not-dark:text-neutral-600 dark:text-neutral-400" for="site-name">{$t('site.name')}</label>
               <input
                 id="site-name"
@@ -305,18 +322,6 @@
                 class="w-full px-3 py-2 border rounded-lg focus:outline-none focus:ring-2 disabled:cursor-not-allowed not-dark:bg-white not-dark:border-neutral-300 not-dark:focus:ring-neutral-800 not-dark:disabled:bg-neutral-100 not-dark:disabled:text-neutral-400 dark:bg-neutral-700 dark:border-neutral-600 dark:text-white dark:focus:ring-neutral-400 dark:disabled:bg-neutral-800 dark:disabled:text-neutral-500"
               />
             </div>
-
-              <div>
-                <label class="block text-sm mb-1 not-dark:text-neutral-600 dark:text-neutral-400" for="site-url">{$t('site.url')}</label>
-                <input
-                  id="site-url"
-                  type="text"
-                  bind:value={url}
-                  disabled={useBatchTabs}
-                  placeholder={$t('site.urlPh')}
-                  class="w-full px-3 py-2 border rounded-lg focus:outline-none focus:ring-2 disabled:cursor-not-allowed not-dark:bg-white not-dark:border-neutral-300 not-dark:focus:ring-neutral-800 not-dark:disabled:bg-neutral-100 not-dark:disabled:text-neutral-400 dark:bg-neutral-700 dark:border-neutral-600 dark:text-white dark:focus:ring-neutral-400 dark:disabled:bg-neutral-800 dark:disabled:text-neutral-500"
-                />
-              </div>
 
               {#if !useBatchTabs}
                 <div>
@@ -337,7 +342,8 @@
                           alt=""
                           class="w-12 h-12"
                           style="border-radius: {iconRadius}%"
-                          onerror={(event) => { event.target.style.opacity = '0.2' }}
+                          onload={(event) => event.currentTarget.classList.remove('opacity-20')}
+                          onerror={(event) => event.currentTarget.classList.add('opacity-20')}
                         />
                         <span class="text-2xs truncate w-full text-center not-dark:text-neutral-500 dark:text-neutral-400">{iconSources[key].name}</span>
                       </button>
@@ -543,7 +549,8 @@
         >{$t('site.cancel')}</button>
         <button
           type="submit"
-          class="px-4 py-2 rounded-lg not-dark:bg-neutral-800 not-dark:text-white not-dark:hover:bg-neutral-700 dark:bg-white dark:text-black dark:hover:bg-neutral-200"
+          disabled={entryType === 'site' && !canSaveSite}
+          class="px-4 py-2 rounded-lg disabled:cursor-not-allowed disabled:opacity-50 not-dark:bg-neutral-800 not-dark:text-white not-dark:enabled:hover:bg-neutral-700 dark:bg-white dark:text-black dark:enabled:hover:bg-neutral-200"
         >{$t('site.save')}</button>
       </div>
     </form>

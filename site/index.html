@@ -245,8 +245,8 @@
             <div class="w-12"></div>
           </div>
           <div class="relative aspect-16/10 overflow-hidden rounded-xl bg-neutral-950 cursor-zoom-in">
-            <img src="/screenshots/classic.webp" alt="经典主题预览" data-hero-slide class="hero-slide is-active" fetchpriority="high" />
-            <img src="/screenshots/bento.webp" alt="便当主题预览" data-hero-slide class="hero-slide" loading="lazy" />
+            <img src="/screenshots/bento.webp" alt="便当主题预览" data-hero-slide class="hero-slide is-active" fetchpriority="high" />
+            <img src="/screenshots/classic.webp" alt="经典主题预览" data-hero-slide class="hero-slide" loading="lazy" />
             <img src="/screenshots/terminal.webp" alt="终端主题预览" data-hero-slide class="hero-slide" loading="lazy" />
             <img src="/screenshots/minimal.webp" alt="极简主题预览" data-hero-slide class="hero-slide" loading="lazy" />
             <img src="/screenshots/glass.webp" alt="玻璃主题预览" data-hero-slide class="hero-slide" loading="lazy" />
@@ -257,12 +257,12 @@
         </div>
         <div class="mt-6 flex flex-wrap justify-center gap-1" role="tablist">
           <button type="button" role="tab" aria-selected="true" data-hero-tab="0" class="hero-tab relative overflow-hidden inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-sm text-neutral-400 hover:text-white transition-colors">
-            <svg class="w-4 h-4"><use href="#icon-layout-grid"></use></svg>
-            <span data-i18n="themes.classic.title">经典</span>
-          </button>
-          <button type="button" role="tab" aria-selected="false" data-hero-tab="1" class="hero-tab relative overflow-hidden inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-sm text-neutral-400 hover:text-white transition-colors">
             <svg class="w-4 h-4"><use href="#icon-panels"></use></svg>
             <span data-i18n="themes.bento.title">便当</span>
+          </button>
+          <button type="button" role="tab" aria-selected="false" data-hero-tab="1" class="hero-tab relative overflow-hidden inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-sm text-neutral-400 hover:text-white transition-colors">
+            <svg class="w-4 h-4"><use href="#icon-layout-grid"></use></svg>
+            <span data-i18n="themes.classic.title">经典</span>
           </button>
           <button type="button" role="tab" aria-selected="false" data-hero-tab="2" class="hero-tab relative overflow-hidden inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-sm text-neutral-400 hover:text-white transition-colors">
             <svg class="w-4 h-4"><use href="#icon-terminal"></use></svg>
@@ -290,8 +290,8 @@
           </button>
         </div>
         <div class="mt-4 grid max-w-xl mx-auto px-2">
-          <p data-hero-desc class="hero-desc is-active col-start-1 row-start-1 text-sm sm:text-base text-neutral-400 leading-relaxed text-balance" data-i18n="themes.classic.desc">传统网格布局，可调节列数、间距、圆角、透明度和图标大小。简洁实用的默认选择。</p>
-          <p data-hero-desc class="hero-desc col-start-1 row-start-1 text-sm sm:text-base text-neutral-400 leading-relaxed text-balance" data-i18n="themes.bento.desc">类似 macOS 小组件的卡片式布局，支持固定或自适应网格，自动统计点击次数，并根据点击次数自动放大。</p>
+          <p data-hero-desc class="hero-desc is-active col-start-1 row-start-1 text-sm sm:text-base text-neutral-400 leading-relaxed text-balance" data-i18n="themes.bento.desc">默认主题。类似 macOS 小组件的卡片式布局，支持固定或自适应网格，自动统计点击次数，并根据点击次数自动放大。</p>
+          <p data-hero-desc class="hero-desc col-start-1 row-start-1 text-sm sm:text-base text-neutral-400 leading-relaxed text-balance" data-i18n="themes.classic.desc">传统网格布局，可调节列数、间距、圆角、透明度和图标大小，简洁实用。</p>
           <p data-hero-desc class="hero-desc col-start-1 row-start-1 text-sm sm:text-base text-neutral-400 leading-relaxed text-balance" data-i18n="themes.terminal.desc">完整的命令行交互体验。9 种配色、4 种光标样式、可自定义提示符，极客的选择。</p>
           <p data-hero-desc class="hero-desc col-start-1 row-start-1 text-sm sm:text-base text-neutral-400 leading-relaxed text-balance" data-i18n="themes.minimal.desc">去除一切多余元素，只保留站点。干净、专注、无干扰。</p>
           <p data-hero-desc class="hero-desc col-start-1 row-start-1 text-sm sm:text-base text-neutral-400 leading-relaxed text-balance" data-i18n="themes.glass.desc">毛玻璃药丸卡片，横向列表布局，列数可调，简洁现代。</p>
@@ -566,11 +566,11 @@
       <div class="space-y-8 text-neutral-300 leading-relaxed">
         <section>
           <h2 class="text-xl font-semibold mb-3 text-white" data-i18n="guide.install.title">安装</h2>
-          <p data-i18n="guide.install.desc">在 Chrome 应用商店、Edge 扩展商店或 Firefox 附加组件中搜索「悠然标签页」并安装，安装后打开新标签页即可使用。360、QQ、搜狗等国产浏览器可以从 Edge 扩展商店安装。首次使用会预置 Google、YouTube、ChatGPT 和百度 4 个网站，并默认使用随机背景。</p>
+          <p data-i18n="guide.install.desc">在 Chrome 应用商店、Edge 扩展商店或 Firefox 附加组件中搜索「悠然标签页」并安装，安装后打开新标签页即可使用。360、QQ、搜狗等国产浏览器可以从 Edge 扩展商店安装。首次使用会弹出简短的新手导览帮助快速上手，默认采用便当主题与随机背景，并预置 Google、YouTube、ChatGPT 和百度 4 个网站。</p>
         </section>
         <section>
           <h2 class="text-xl font-semibold mb-3 text-white" data-i18n="guide.addsite.title">添加网站</h2>
-          <p data-i18n="guide.addsite.desc" data-i18n-mode="html">有 3 种方式：<br />1. <strong>手动添加</strong>：在设置中打开「编辑模式」后点击「+ 添加网站」，或在空白处右键选择「添加网站」，填写名称和网址即可，图标会自动获取。<br />2. <strong>从当前标签页添加</strong>：在添加弹窗中直接选择已打开的标签页，详见下文。<br />3. <strong>在网页上右键加入</strong>：浏览网页时随手收藏，详见下文。</p>
+          <p data-i18n="guide.addsite.desc" data-i18n-mode="html">有 3 种方式：<br />1. <strong>手动添加</strong>：在设置中打开「编辑模式」后点击「＋」添加网站，或在空白处右键选择「添加网站」，填写网址（可省略 http:// 或 https://）和名称即可，图标会自动获取。<br />2. <strong>从当前标签页添加</strong>：在添加弹窗中直接选择已打开的标签页，详见下文。<br />3. <strong>在网页上右键加入</strong>：浏览网页时随手收藏，详见下文。</p>
         </section>
         <section>
           <h2 class="text-xl font-semibold mb-3 text-white" data-i18n="guide.tabs.title">从当前标签页快速添加</h2>
@@ -586,7 +586,7 @@
         </section>
         <section>
           <h2 class="text-xl font-semibold mb-3 text-white" data-i18n="guide.organize.title">编辑与整理</h2>
-          <p data-i18n="guide.organize.desc" data-i18n-mode="html">在设置中打开「编辑模式」后，点击网站或文件夹即可编辑或删除，拖动可以调整顺序，拖到文件夹中间即可放进文件夹，完成后点击「完成」退出。删除网站或文件夹后会出现「撤销」提示，误删可以立即恢复。同时打开多个新标签页时，在其中一个页面中的修改会自动同步到其他页面。</p>
+          <p data-i18n="guide.organize.desc" data-i18n-mode="html">在设置中打开「编辑模式」后，悬停或点击网站与文件夹即可编辑或删除；拖动可以调整顺序，拖到文件夹中间即可放进文件夹，完成后点击「完成」退出。删除网站或文件夹后会出现「撤销」提示，误删可以立即恢复。同时打开多个新标签页时，在其中一个页面中的修改会自动同步到其他页面。</p>
         </section>
         <section>
           <h2 class="text-xl font-semibold mb-3 text-white" data-i18n="guide.contextmenu.title">右键菜单</h2>
@@ -594,7 +594,7 @@
         </section>
         <section>
           <h2 class="text-xl font-semibold mb-3 text-white" data-i18n="guide.icons.title">网站图标</h2>
-          <p data-i18n="guide.icons.desc" data-i18n-mode="html">图标默认为「自动」：同时向网站自身、浏览器内置图标、Google、Favicon Extractor 和 icon.horse 等来源请求，跳过占位图，挑出最清晰的一个并保存在本地；都没有时生成首字母图标。编辑网站时也可以手动指定 Google、Extractor 或 icon.horse 作为图标源，或者上传自定义图标，并调整图标圆角。暗色模式下可以单独设置一套图标，适合在深色背景下看不清的线条图标。图标会长期缓存在本地，修改网站或更换图标源后会自动重新获取。</p>
+          <p data-i18n="guide.icons.desc" data-i18n-mode="html">图标默认为「自动」：同时向网站自身、浏览器内置图标、Google、Favicon Extractor 和 icon.horse 等来源请求，跳过占位图，挑出最清晰的一个并保存在本地；都没有时生成首字母图标。编辑网站时也可以手动指定 Google、Extractor 或 icon.horse 作为图标源，或者上传自定义图标，并调整图标圆角。暗色模式下可以单独设置一套图标，适合在深色背景下看不清的线条图标。图标会长期缓存在本地，修改网站或更换图标源后会自动重新获取，不再使用的历史缓存会在空闲时自动清理。</p>
         </section>
         <section>
           <h2 class="text-xl font-semibold mb-3 text-white" data-i18n="guide.search.title">搜索功能</h2>
@@ -602,19 +602,19 @@
         </section>
         <section>
           <h2 class="text-xl font-semibold mb-3 text-white" data-i18n="guide.background.title">背景设置</h2>
-          <p data-i18n="guide.background.desc" data-i18n-mode="html">除终端和极简主题外，其他主题都支持背景设置，共 6 种模式：<br />1. <strong>无</strong>：使用浏览器默认的新标签页背景色。便签主题在无背景时显示软木板。<br />2. <strong>纯色</strong>：亮色和暗色各预置 18 种颜色，也可以自定义颜色。<br />3. <strong>渐变</strong>：亮色和暗色各预置 18 种渐变，可以点击「随机渐变」继续生成。<br />4. <strong>图片</strong>：从本地上传，最多 18 张，只保存在本地。<br />5. <strong>动态</strong>：亮色和暗色各预置 18 种动态背景。<br />6. <strong>随机</strong>（新用户默认）：在勾选的纯色、渐变、图片、动态中随机切换，每次打开新标签页或点击「换个背景」时重新选择。随机来源可选「每次生成」，每次都生成全新的背景；也可选「从预设中选」，只在已有预设和上传的图片中选择。<br />纯色、渐变和动态的预设不满意可以删除，新增时会重新生成，也可以一键「重新生成 18 种」。亮色和暗色模式的背景配置相互独立。</p>
+          <p data-i18n="guide.background.desc" data-i18n-mode="html">除终端和极简主题外，其他主题都支持背景设置，共 6 种模式：<br />1. <strong>无</strong>：使用浏览器默认的新标签页背景色。便签主题在无背景时显示软木板。<br />2. <strong>纯色</strong>：亮色和暗色各预置 18 种颜色，也可以自定义颜色。<br />3. <strong>渐变</strong>：亮色和暗色各预置 18 种渐变，可以点击「随机渐变」继续生成。<br />4. <strong>图片</strong>：从本地上传，最多 18 张，只保存在本地。<br />5. <strong>动态</strong>：亮色和暗色各预置 18 种动态背景；系统开启「减弱动态效果」或页面不可见时会自动停止动画以节省电量。<br />6. <strong>随机</strong>（新用户默认）：在勾选的纯色、渐变、图片、动态中随机切换，每次打开新标签页或点击「换个背景」时重新选择。随机来源可选「每次生成」，每次都生成全新的背景；也可选「从预设中选」，只在已有预设和上传的图片中选择。<br />纯色、渐变和动态的预设不满意可以删除，新增时会重新生成，也可以一键「重新生成 18 种」。亮色和暗色模式的背景配置相互独立。</p>
         </section>
         <section>
           <h2 class="text-xl font-semibold mb-3 text-white" data-i18n="guide.theme.title">主题概览</h2>
-          <p data-i18n="guide.theme.desc">在设置面板中可选择经典、便当、终端、极简、玻璃、气泡、像素或便签 8 种主题。每种主题都有独立的配置项，切换主题不会丢失其他主题的设置，文件夹也可在所有可视化主题中使用。</p>
+          <p data-i18n="guide.theme.desc">在设置面板中可选择便当、经典、终端、极简、玻璃、气泡、像素或便签 8 种主题。每种主题都有独立的配置项，切换主题不会丢失其他主题的设置，文件夹也可在所有可视化主题中使用。</p>
+        </section>
+        <section>
+          <h2 class="text-xl font-semibold mb-3 text-white" data-i18n="guide.bento.title">便当主题</h2>
+          <p data-i18n="guide.bento.desc" data-i18n-mode="html">默认主题。提供两种布局模式：<br />1. <strong>动态布局</strong>（默认）：卡片大小由点击次数决定，使用 Treemap 算法自动排列。点击越多的站点占据越大面积，新添加的站点也有初始面积。文件夹卡片会累加内部站点的点击次数，因此常用文件夹也会自动放大。页面加载时快照点击次数，点击后不会立即重排。<br />2. <strong>固定网格</strong>：所有卡片等分，按设定列数排列。<br />可配置项包括：容器宽度、间距（4-32px）、圆角、卡片透明度、毛玻璃模糊度、图标大小、布局模式切换、固定模式列数。</p>
         </section>
         <section>
           <h2 class="text-xl font-semibold mb-3 text-white" data-i18n="guide.classic.title">经典主题</h2>
           <p data-i18n="guide.classic.desc" data-i18n-mode="html">标准图标网格布局，鼠标悬停时显示毛玻璃卡片背景。可配置项包括：容器宽度（400-1400px）、列数（3-8 列）、圆角、卡片透明度、毛玻璃模糊度、图标大小。列数会根据站点数量自动收缩，避免出现多余的空列。</p>
-        </section>
-        <section>
-          <h2 class="text-xl font-semibold mb-3 text-white" data-i18n="guide.bento.title">便当主题</h2>
-          <p data-i18n="guide.bento.desc" data-i18n-mode="html">提供两种布局模式：<br />1. <strong>动态布局</strong>（默认）：卡片大小由点击次数决定，使用 Treemap 算法自动排列。点击越多的站点占据越大面积，新添加的站点也有初始面积。文件夹卡片会累加内部站点的点击次数，因此常用文件夹也会自动放大。页面加载时快照点击次数，点击后不会立即重排。<br />2. <strong>固定网格</strong>：所有卡片等分，按设定列数排列。<br />可配置项包括：容器宽度、间距（4-32px）、圆角、卡片透明度、毛玻璃模糊度、图标大小、布局模式切换、固定模式列数。</p>
         </section>
         <section>
           <h2 class="text-xl font-semibold mb-3 text-white" data-i18n="guide.terminalDetail.title">终端主题</h2>

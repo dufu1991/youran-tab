@@ -1,5 +1,5 @@
 <script>
-  import { sites, theme, isDark, showSettings, editMode, bentoConfig, defaultConfig, bgConfig, solidPresets, gradientPresets, dynamicPresets, activeDynamicBg, bgImageUrls, themeAlign, refreshRandomBackground } from './lib/stores.js'
+  import { sites, theme, isDark, showSettings, editMode, bentoConfig, defaultConfig, bgConfig, solidPresets, gradientPresets, dynamicPresets, activeDynamicBg, bgImageUrls, ensureBgImagesLoaded, themeAlign, refreshRandomBackground } from './lib/stores.js'
   import { t } from './lib/i18n.js'
   import ContextMenu from './lib/ContextMenu.svelte'
   import ConfirmDialog from './lib/ConfirmDialog.svelte'
@@ -292,12 +292,13 @@
     ]
   }
 
-  const shuffleBackground = () => {
+  const shuffleBackground = async () => {
     if ($bgConfig.type === 'random') {
       refreshRandomBackground()
       return
     }
 
+    await ensureBgImagesLoaded()
     const candidates = []
     const solidList = $isDark ? $solidPresets.dark : $solidPresets.light
     const gradientList = $isDark ? $gradientPresets.dark : $gradientPresets.light
@@ -545,6 +546,7 @@
       class="fixed bottom-4 right-4 z-50 w-9 h-9 rounded-full flex items-center justify-center text-lg
         shadow-lg transition-all not-dark:bg-white not-dark:text-neutral-500 not-dark:hover:bg-neutral-100 dark:bg-neutral-700 dark:text-neutral-300 dark:hover:bg-neutral-600"
       bind:this={settingsButtonEl}
+      data-onboarding="settings"
       onclick={() => {
         closeContextMenu()
         $showSettings = !$showSettings

@@ -49,8 +49,13 @@ export const loadLocale = async (locale) => {
 const detectLocale = () => {
   const lang = navigator.language || 'zh-CN'
   if (supportedLocales.includes(lang)) return lang
-  const base = lang.split('-')[0]
-  const match = supportedLocales.find((l) => l.startsWith(base))
+  const [base, ...subtags] = lang.toLowerCase().split('-')
+  if (base === 'zh') {
+    if (subtags.includes('hans')) return 'zh-CN'
+    const isTraditional = subtags.some((tag) => ['hant', 'tw', 'hk', 'mo'].includes(tag))
+    return isTraditional ? 'zh-TW' : 'zh-CN'
+  }
+  const match = supportedLocales.find((locale) => locale.split('-')[0] === base)
   return match || 'zh-CN'
 }
 
@@ -65,9 +70,11 @@ export const currentLocale = derived(localeSetting, ($s) =>
 currentLocale.subscribe(loadLocale)
 
 export const t = derived([currentLocale, loadedMessages], ([$locale, messages]) => {
-  const m = messages[$locale] || messages['zh-CN']
+  const renderedLocale = messages[$locale] ? $locale : 'zh-CN'
+  const m = messages[renderedLocale]
   const zh = messages['zh-CN']
   const en = messages['en-US']
+  document.documentElement.lang = renderedLocale
   document.title = m.appName || 'Youran Tab'
   return (key, ...args) => {
     if (key === 'settings.themeParameters') {

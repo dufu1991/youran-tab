@@ -1,7 +1,8 @@
 import { mount } from 'svelte'
 import { get } from 'svelte/store'
-import { initIconCache } from './lib/iconCache.js'
-import { isDark, theme } from './lib/stores.js'
+import { collectActiveIconUrls } from './lib/favicon.js'
+import { initIconCache, pruneIconCache } from './lib/iconCache.js'
+import { isDark, sites, theme } from './lib/stores.js'
 import { currentLocale, loadLocale } from './lib/i18n.js'
 import { loadTheme } from './lib/themes/index.js'
 import App from './App.svelte'
@@ -20,6 +21,12 @@ await Promise.all([
 
 const app = mount(App, {
   target: document.getElementById('app'),
+})
+
+// 页面空闲时清理已删除或更换图标源后留下的孤立图标缓存
+const scheduleIdle = window.requestIdleCallback ?? ((callback) => window.setTimeout(callback, 3000))
+scheduleIdle(() => {
+  pruneIconCache(collectActiveIconUrls(get(sites))).catch(() => {})
 })
 
 export default app

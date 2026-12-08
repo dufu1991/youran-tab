@@ -166,7 +166,7 @@
             class="fixed top-0 left-0 right-0 z-40 flex items-center justify-center gap-3 py-2
       not-dark:bg-neutral-800/90 not-dark:text-white dark:bg-white/90 dark:text-black text-sm backdrop-blur-sm"
         >
-            <span>✏️ {$t('settings.editModeHint')}</span>
+            <span>✏️ {$t(cfg.fixed ? 'settings.editModeHint' : 'site.bentoEditModeHint')}</span>
             <button
                 class="px-3 py-0.5 rounded text-xs transition-colors {dark
                     ? 'bg-black/15 hover:bg-black/25'
@@ -178,7 +178,7 @@
 
     <div class="flex flex-col items-center {alignClass} flex-1 w-full px-8" style="max-width: {cfg.width + 64}px">
         {#if $showSearchBar}
-            <form onsubmit={handleSearch} class="w-full flex justify-center" style="max-width: {cfg.width}px; margin-bottom: {cfg.gap}px">
+            <form data-onboarding="search" onsubmit={handleSearch} class="w-full flex justify-center" style="max-width: {cfg.width}px; margin-bottom: {cfg.gap}px">
                 <div
                     class="flex items-center w-full transition-colors"
                     style="border-radius: {cfg.radius}px; padding: 12px 20px; {cardStyle}"
@@ -218,7 +218,7 @@
             <div
                 class="grid w-full"
                 style="max-width: {cfg.width}px;
-        grid-template-columns: repeat({cfg.cols}, 1fr); gap: {cfg.gap}px;"
+        grid-template-columns: repeat({cfg.cols}, minmax(0, 1fr)); gap: {cfg.gap}px;"
             >
                 {#each sites as site, i (site.id)}
                     <a
@@ -238,7 +238,7 @@
                         style="border-radius: {cfg.radius}px; {cardStyle}; {$editMode && drag.index === i ? 'opacity:0.4' : ''}"
                     >
                         {#if isFolderItem(site)}
-                            <FolderGlyph folder={site} size={cfg.iconSize} className="mb-1 group-hover:scale-110 transition-transform" />
+                            <FolderGlyph folder={site} size={cfg.iconSize} blurGridPlate={false} className="mb-1 group-hover:scale-110 transition-transform" />
                         {:else}
                             <SiteIcon site={site} class="mb-1 group-hover:scale-110 transition-transform" style="width: {cfg.iconSize}px; height: {cfg.iconSize}px; border-radius: {site.iconRadius ?? 4}%" />
                         {/if}
@@ -283,7 +283,7 @@
             </div>
         {:else}
             <!-- Treemap 布局 -->
-            <div class="relative w-full shrink-0" style="max-width: {cfg.width}px; height: {containerH}px;" bind:clientWidth={treemapW}>
+            <div data-onboarding="sites" class="relative w-full shrink-0" style="max-width: {cfg.width}px; height: {containerH}px;" bind:clientWidth={treemapW}>
                 {#each layout as tile (tile.id)}
                     {@const gap = cfg.gap / 2}
                     {@const iconSize = Math.max(20, Math.min(cfg.iconSize, Math.min(tile.w - cfg.gap, tile.h - cfg.gap) * 0.4))}
@@ -300,7 +300,7 @@
               border-radius: {cfg.radius}px; {cardStyle}"
                     >
                         {#if isFolderItem(tileSite)}
-                            <FolderGlyph folder={tileSite} size={iconSize} className="mb-1 group-hover:scale-110 transition-transform" />
+                            <FolderGlyph folder={tileSite} size={iconSize} blurGridPlate={false} className="mb-1 group-hover:scale-110 transition-transform" />
                         {:else}
                             <SiteIcon site={tileSite} class="mb-1 group-hover:scale-110 transition-transform" style="width: {iconSize}px; height: {iconSize}px; border-radius: {tileSite.iconRadius ?? 4}%" />
                         {/if}
@@ -308,7 +308,7 @@
                             <span class="text-xs truncate max-w-9/10 text-black">{tile.name}</span>
                         {/if}
                         {#if $editMode}
-                            <div class="absolute bottom-1.5 opacity-0 group-hover:opacity-100 flex gap-2 transition-opacity">
+                            <div data-onboarding-edit-actions class="absolute bottom-1.5 opacity-0 group-hover:opacity-100 flex gap-2 transition-opacity">
                                 <button
                                     class="text-xs px-1.5 py-0.5 rounded
                   not-dark:bg-neutral-100 not-dark:text-neutral-500 not-dark:hover:bg-neutral-200 dark:bg-neutral-700 dark:text-neutral-300 dark:hover:bg-neutral-600"
@@ -336,6 +336,8 @@
 
         {#if $editMode}
             <button
+                data-onboarding="add-site"
+                aria-label={$t('site.add')}
                 class="flex items-center justify-center transition-all mt-3
         not-dark:bg-white/50 not-dark:hover:bg-white not-dark:text-neutral-400 dark:bg-neutral-800/50 dark:hover:bg-neutral-800 dark:text-neutral-500"
                 style="width: 56px; height: 56px;

@@ -4,7 +4,7 @@
   import { isDark } from './stores.js'
   import { getIconTone } from './iconTone.js'
 
-  let { folder, size = 32, className = '' } = $props()
+  let { folder, size = 32, className = '', blurGridPlate = true } = $props()
 
   // 各网站图标的明暗，用来给在当前模式下几乎看不见的线条图标补一块对比底色
   let tones = $state({})
@@ -114,6 +114,7 @@
       <span
         class="folder-grid-plate"
         class:folder-grid-plate-dark={$isDark}
+        class:folder-grid-plate-blur={blurGridPlate}
         style="--plate-size: {plateSize}px; --plate-padding: {platePadding}px; --plate-gap: {plateGap}px; --cell-size: {cellSize}px;"
       >
         {#each gridCells.sites as site (site.id)}
@@ -202,6 +203,9 @@
     border-radius: 24%;
     background: rgba(255, 255, 255, 0.55);
     box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.06);
+  }
+
+  .folder-grid-plate-blur {
     backdrop-filter: blur(8px);
     -webkit-backdrop-filter: blur(8px);
   }

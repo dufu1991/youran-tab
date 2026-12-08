@@ -1,5 +1,6 @@
 import { getCachedIconUrl, fetchAndCacheIcon } from './iconCache.js'
 import { getResolvedAutoIcon, resolveAutoIcon } from './autoIcon.js'
+import { flattenSites } from './folders.js'
 
 // 检测浏览器类型
 const isEdge = /\bEdg\//.test(navigator.userAgent)
@@ -90,4 +91,20 @@ export const handleIconLoad = (e, site) => {
   if (!remoteUrl || !remoteUrl.startsWith('http') || getCachedIconUrl(remoteUrl) || _caching.has(remoteUrl)) return
   _caching.add(remoteUrl)
   fetchAndCacheIcon(remoteUrl).catch(() => {}).finally(() => _caching.delete(remoteUrl))
+}
+
+export const collectActiveIconUrls = (siteTree) => {
+  const urls = new Set()
+  for (const site of flattenSites(siteTree || [])) {
+    if (site.iconSource === 'custom') {
+      if (site.customIcon?.startsWith('http')) urls.add(site.customIcon)
+      if (site.customIconDark?.startsWith('http')) urls.add(site.customIconDark)
+      continue
+    }
+    const remoteUrl = getSiteRemoteIcon(site)
+    if (remoteUrl.startsWith('http')) urls.add(remoteUrl)
+    const fallbackUrl = getFaviconFallback(site.url)
+    if (fallbackUrl.startsWith('http')) urls.add(fallbackUrl)
+  }
+  return urls
 }

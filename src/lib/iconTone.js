@@ -43,25 +43,50 @@ const loadImage = (src) => new Promise((resolve) => {
 
 const isReadable = (src) => /^(blob:|data:)/.test(src) || new URL(src, location.href).origin === location.origin
 
+let sampleContext = null
+const getSampleContext = () => {
+  if (!sampleContext) {
+    const canvas = document.createElement('canvas')
+    canvas.width = SAMPLE_SIZE
+    canvas.height = SAMPLE_SIZE
+    sampleContext = canvas.getContext('2d', { willReadFrequently: true })
+  }
+  return sampleContext
+}
+
 // 跨域图片直接绘制会污染画布、无法读取像素，改为请求图片数据后再解码（需要主机权限或对方允许跨域）
 const loadPixelsSource = async (src) => {
-  if (isReadable(src)) return loadImage(src)
+  if (isReadable(src)) {
+    const img = await loadImage(src)
+    return img ? { source: img, cleanup: null } : null
+  }
   const response = await fetch(src).catch(() => null)
   if (!response?.ok) return null
   const blob = await response.blob()
-  if (blob.type.includes('svg')) return loadImage(URL.createObjectURL(blob))
-  return createImageBitmap(blob).catch(() => null)
+  if (blob.type.includes('svg')) {
+    const objectUrl = URL.createObjectURL(blob)
+    const img = await loadImage(objectUrl)
+    if (!img) {
+      URL.revokeObjectURL(objectUrl)
+      return null
+    }
+    return { source: img, cleanup: () => URL.revokeObjectURL(objectUrl) }
+  }
+  const bitmap = await createImageBitmap(blob).catch(() => null)
+  return bitmap ? { source: bitmap, cleanup: () => bitmap.close() } : null
 }
 
 const analyze = async (src) => {
-  const source = await loadPixelsSource(src)
-  if (!source) return 'normal'
-  const canvas = document.createElement('canvas')
-  canvas.width = SAMPLE_SIZE
-  canvas.height = SAMPLE_SIZE
-  const context = canvas.getContext('2d', { willReadFrequently: true })
-  context.drawImage(source, 0, 0, SAMPLE_SIZE, SAMPLE_SIZE)
-  return classifyIconPixels(context.getImageData(0, 0, SAMPLE_SIZE, SAMPLE_SIZE).data)
+  const loaded = await loadPixelsSource(src)
+  if (!loaded) return 'normal'
+  try {
+    const context = getSampleContext()
+    context.clearRect(0, 0, SAMPLE_SIZE, SAMPLE_SIZE)
+    context.drawImage(loaded.source, 0, 0, SAMPLE_SIZE, SAMPLE_SIZE)
+    return classifyIconPixels(context.getImageData(0, 0, SAMPLE_SIZE, SAMPLE_SIZE).data)
+  } finally {
+    loaded.cleanup?.()
+  }
 }
 
 // 同一地址只分析一次；无法读取像素时视为 'normal'，按原样显示

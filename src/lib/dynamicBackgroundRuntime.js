@@ -1,6 +1,12 @@
 export const DYNAMIC_THUMBNAIL_SIZE = { width: 240, height: 135 }
 
 const DYNAMIC_THUMBNAIL_CACHE_LIMIT = 96
+// 略低于 33.33ms，避免 60Hz 刷新率下因单帧微抖动从 30 FPS 掉成 20 FPS
+const DYNAMIC_BG_FRAME_INTERVAL_MS = 32
+const THUMBNAIL_DB_NAME = 'newtab_dynamic_thumbnails'
+const THUMBNAIL_STORE_NAME = 'thumbnails'
+
+const resizeListenersByInstance = new WeakMap()
 
 // color4bg 体积较大，只在真正用到动态背景时才加载，加载一次后复用
 let dynamicBgClassesPromise = null
@@ -28,7 +34,72 @@ const thumbnailCache = new Map()
 const thumbnailPending = new Map()
 const thumbnailQueue = []
 let thumbnailQueueRunning = false
+let thumbnailDbPromise = null
 const mutedConsoleMethods = ['log', 'info', 'debug']
+
+const openThumbnailDB = () => {
+  if (typeof indexedDB === 'undefined') return Promise.resolve(null)
+  thumbnailDbPromise ??= new Promise((resolve) => {
+    const req = indexedDB.open(THUMBNAIL_DB_NAME, 1)
+    req.onupgradeneeded = () => {
+      if (!req.result.objectStoreNames.contains(THUMBNAIL_STORE_NAME)) {
+        req.result.createObjectStore(THUMBNAIL_STORE_NAME)
+      }
+    }
+    req.onsuccess = () => resolve(req.result)
+    req.onerror = () => resolve(null)
+  })
+  return thumbnailDbPromise
+}
+
+const readPersistedThumbnail = async (key) => {
+  try {
+    const db = await openThumbnailDB()
+    if (!db) return ''
+    return await new Promise((resolve) => {
+      const tx = db.transaction(THUMBNAIL_STORE_NAME, 'readonly')
+      const req = tx.objectStore(THUMBNAIL_STORE_NAME).get(key)
+      req.onsuccess = () => resolve(req.result?.url || '')
+      req.onerror = () => resolve('')
+    })
+  } catch {
+    return ''
+  }
+}
+
+const writePersistedThumbnail = async (key, url) => {
+  if (!url) return
+  try {
+    const db = await openThumbnailDB()
+    if (!db) return
+    await new Promise((resolve) => {
+      const tx = db.transaction(THUMBNAIL_STORE_NAME, 'readwrite')
+      const store = tx.objectStore(THUMBNAIL_STORE_NAME)
+      store.put({ url, at: Date.now() }, key)
+
+      const keysReq = store.getAllKeys()
+      const valuesReq = store.getAll()
+      keysReq.onsuccess = () => {
+        valuesReq.onsuccess = () => {
+          const keys = keysReq.result || []
+          if (keys.length <= DYNAMIC_THUMBNAIL_CACHE_LIMIT) return
+          const entries = keys
+            .map((entryKey, index) => ({ key: entryKey, at: valuesReq.result?.[index]?.at || 0 }))
+            .sort((a, b) => a.at - b.at)
+          const overflow = entries.length - DYNAMIC_THUMBNAIL_CACHE_LIMIT
+          for (let i = 0; i < overflow; i += 1) {
+            store.delete(entries[i].key)
+          }
+        }
+      }
+
+      tx.oncomplete = () => resolve()
+      tx.onerror = () => resolve()
+    })
+  } catch {
+    // IndexedDB 不可用时静默回退到内存缓存
+  }
+}
 
 const withMutedColor4bgConsole = (callback) => {
   const snapshots = mutedConsoleMethods.map((method) => [method, console[method]])
@@ -200,6 +271,33 @@ const withCapturedAnimationFrames = (callback) => {
   }
 }
 
+export const withCapturedResizeListeners = (callback) => {
+  const captured = []
+  if (typeof window === 'undefined') return { result: callback(), listeners: captured }
+
+  const nativeAddEventListener = window.addEventListener.bind(window)
+  const addEventListenerSnapshot = window.addEventListener
+
+  window.addEventListener = (type, listener, options) => {
+    if (type === 'resize' && typeof listener === 'function') {
+      captured.push({ listener, options })
+    }
+    return nativeAddEventListener(type, listener, options)
+  }
+
+  try {
+    return { result: callback(), listeners: captured }
+  } finally {
+    window.addEventListener = addEventListenerSnapshot
+  }
+}
+
+export const registerCapturedResizeListeners = (target, listeners) => {
+  if (target && Array.isArray(listeners) && listeners.length > 0) {
+    resizeListenersByInstance.set(target, listeners)
+  }
+}
+
 const createDynamicBackgroundInstance = (classes, host, preset, domId) => {
   ensureSeedRandom()
 
@@ -208,14 +306,17 @@ const createDynamicBackgroundInstance = (classes, host, preset, domId) => {
   host.id = domId
   host.replaceChildren()
 
-  const instance = withMutedColor4bgConsole(() => withCapturedAnimationFrames(() => new BgClass({
-    ...variantParams,
-    dom: domId,
-    colors: preset.colors,
-    seed: getRuntimeSeed(preset.seed),
-    loop: preset.loop !== false,
-  })))
+  const { result: instance, listeners } = withCapturedResizeListeners(() =>
+    withMutedColor4bgConsole(() => withCapturedAnimationFrames(() => new BgClass({
+      ...variantParams,
+      dom: domId,
+      colors: preset.colors,
+      seed: getRuntimeSeed(preset.seed),
+      loop: preset.loop !== false,
+    })))
+  )
 
+  registerCapturedResizeListeners(instance, listeners)
   withMutedColor4bgConsole(() => applyDynamicVariant(instance, host, preset))
 
   return instance
@@ -223,9 +324,17 @@ const createDynamicBackgroundInstance = (classes, host, preset, domId) => {
 
 export const destroyDynamicBackground = (target, host, domId, options = {}) => {
   if (!target) {
-    if (host?.id === domId) host.removeAttribute('id')
+    if (host && domId && host.id === domId) host.removeAttribute('id')
     host?.replaceChildren()
     return
+  }
+
+  const resizeListeners = resizeListenersByInstance.get(target)
+  if (resizeListeners && typeof window !== 'undefined') {
+    resizeListeners.forEach(({ listener, options: listenerOptions }) => {
+      window.removeEventListener('resize', listener, listenerOptions)
+    })
+    resizeListenersByInstance.delete(target)
   }
 
   const canvas = target.gl?.canvas
@@ -246,7 +355,7 @@ export const destroyDynamicBackground = (target, host, domId, options = {}) => {
     gl?.getExtension?.('WEBGL_lose_context')?.loseContext()
   }
 
-  if (host?.id === domId) host.removeAttribute('id')
+  if (host && domId && host.id === domId) host.removeAttribute('id')
   host?.replaceChildren()
 }
 
@@ -295,11 +404,114 @@ const waitDynamicAssets = (target) => {
   })
 }
 
+export const createDynamicFrameScheduler = ({
+  renderFrame,
+  isStatic = () => false,
+  isHidden = () => false,
+  requestFrame = (callback) => window.requestAnimationFrame(callback),
+  cancelFrame = (id) => window.cancelAnimationFrame(id),
+  onStopStatic,
+  onError,
+  frameInterval = DYNAMIC_BG_FRAME_INTERVAL_MS,
+}) => {
+  let active = true
+  let rafId = 0
+  let resizeRafId = 0
+  let lastFrameAt = 0
+  let renderedFrames = 0
+  let stoppedStatic = false
+
+  const stopLoop = () => {
+    if (rafId) {
+      cancelFrame(rafId)
+      rafId = 0
+    }
+    if (resizeRafId) {
+      cancelFrame(resizeRafId)
+      resizeRafId = 0
+    }
+  }
+
+  const runRender = () => {
+    try {
+      renderFrame()
+      return true
+    } catch (error) {
+      active = false
+      stopLoop()
+      onError?.(error)
+      return false
+    }
+  }
+
+  const scheduleLoop = () => {
+    if (!active || isHidden() || stoppedStatic || rafId) return
+    rafId = requestFrame(tick)
+  }
+
+  const tick = (now = 0) => {
+    rafId = 0
+    if (!active || isHidden() || stoppedStatic) return
+
+    if (renderedFrames === 0 || (now - lastFrameAt) >= frameInterval) {
+      if (!runRender()) return
+      lastFrameAt = now
+      renderedFrames += 1
+      if (isStatic() && renderedFrames >= 2) {
+        stoppedStatic = true
+        onStopStatic?.()
+        return
+      }
+    }
+
+    scheduleLoop()
+  }
+
+  const handleVisibilityChange = () => {
+    if (!active) return
+    if (isHidden()) {
+      stopLoop()
+      return
+    }
+    lastFrameAt = 0
+    scheduleLoop()
+  }
+
+  const handleResize = () => {
+    if (!active || !stoppedStatic || isHidden() || resizeRafId) return
+    resizeRafId = requestFrame(() => {
+      resizeRafId = 0
+      if (!active || isHidden()) return
+      runRender()
+    })
+  }
+
+  const destroy = () => {
+    active = false
+    stopLoop()
+  }
+
+  return {
+    start: scheduleLoop,
+    handleVisibilityChange,
+    handleResize,
+    destroy,
+    isStoppedStatic: () => stoppedStatic,
+  }
+}
+
 // 库加载完成前，宿主元素上的渐变兜底样式会先显示出来
 export const mountDynamicBackground = (host, preset) => {
   const domId = createDomId('dynamic-bg')
   let instance = null
   let active = true
+  let scheduler = null
+
+  const cleanupListeners = () => {
+    if (!scheduler) return
+    document.removeEventListener('visibilitychange', scheduler.handleVisibilityChange)
+    window.removeEventListener('resize', scheduler.handleResize)
+  }
 
   loadDynamicBgClasses().then((classes) => {
     if (!active) return
@@ -312,30 +524,33 @@ export const mountDynamicBackground = (host, preset) => {
       return
     }
 
-    // 系统开启「减弱动态效果」时，渲染出画面后停止循环，保留一张静止背景
     const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches
-    let renderedFrames = 0
     const rawUpdate = instance._update
-    instance._update = () => {
-      if (!active) return
+    instance._update = () => {}
 
-      try {
-        withMutedColor4bgConsole(() => rawUpdate())
-      } catch {
+    scheduler = createDynamicFrameScheduler({
+      renderFrame: () => withMutedColor4bgConsole(() => withCapturedAnimationFrames(() => rawUpdate())),
+      isStatic: () => reduceMotion || preset.loop === false,
+      isHidden: () => document.hidden,
+      onStopStatic: () => {
+        if (instance) instance.loop = false
+      },
+      onError: () => {
         active = false
+        cleanupListeners()
         destroyDynamicBackground(instance, host, domId, { loseContext: true })
-        return
-      }
+      },
+    })
 
-      renderedFrames += 1
-      if (reduceMotion && renderedFrames >= 2) instance.loop = false
-    }
-
-    window.requestAnimationFrame(instance._update)
+    document.addEventListener('visibilitychange', scheduler.handleVisibilityChange)
+    window.addEventListener('resize', scheduler.handleResize)
+    scheduler.start()
   })
 
   return () => {
     active = false
+    cleanupListeners()
+    scheduler?.destroy()
     destroyDynamicBackground(instance, host, domId, { loseContext: true })
   }
 }
@@ -421,6 +636,11 @@ export const captureDynamicThumbnail = async (preset, options = {}) => {
   }
 }
 
+const enqueueThumbnailCapture = (key, preset, options) => new Promise((resolve) => {
+  thumbnailQueue.push({ key, preset, options, resolve })
+  processDynamicThumbnailQueue()
+})
+
 const processDynamicThumbnailQueue = async () => {
   if (thumbnailQueueRunning) return
   thumbnailQueueRunning = true
@@ -430,7 +650,6 @@ const processDynamicThumbnailQueue = async () => {
 
     if (thumbnailCache.has(task.key)) {
       task.resolve(thumbnailCache.get(task.key))
-      thumbnailPending.delete(task.key)
       continue
     }
 
@@ -438,11 +657,11 @@ const processDynamicThumbnailQueue = async () => {
     try {
       url = await captureDynamicThumbnail(task.preset, task.options)
       rememberDynamicThumbnail(task.key, url)
+      await writePersistedThumbnail(task.key, url)
     } catch {
       url = ''
     }
 
-    thumbnailPending.delete(task.key)
     task.resolve(url)
   }
 
@@ -457,12 +676,18 @@ export const requestDynamicThumbnail = (preset, options = {}) => {
   const pending = thumbnailPending.get(key)
   if (pending) return pending
 
-  const promise = new Promise((resolve) => {
-    thumbnailQueue.push({ key, preset, options, resolve })
-  })
+  const promise = readPersistedThumbnail(key)
+    .then((persisted) => {
+      if (persisted) {
+        rememberDynamicThumbnail(key, persisted)
+        return persisted
+      }
+      return enqueueThumbnailCapture(key, preset, options)
+    })
+    .finally(() => {
+      thumbnailPending.delete(key)
+    })
 
   thumbnailPending.set(key, promise)
-  processDynamicThumbnailQueue()
-
   return promise
 }

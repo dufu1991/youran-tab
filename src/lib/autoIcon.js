@@ -24,10 +24,14 @@ const MAX_CONCURRENT = 4
 const isEdge = typeof navigator !== 'undefined' && /\bEdg\//.test(navigator.userAgent)
 const isFirefox = typeof navigator !== 'undefined' && /\bFirefox\//.test(navigator.userAgent)
 
-let entries = getItem(STORAGE_KEY) ?? {}
+let entries = null
+const getEntries = () => {
+  entries ??= getItem(STORAGE_KEY) ?? {}
+  return entries
+}
 
 const saveEntry = (host, entry) => {
-  entries = { ...entries, [host]: entry }
+  entries = { ...getEntries(), [host]: entry }
   setItem(STORAGE_KEY, entries)
 }
 
@@ -43,13 +47,13 @@ export const getHostname = (url) => {
 
 // 已探测出的图标地址；没有记录或兜底图标已过期时返回空字符串
 export const getResolvedAutoIcon = (url) => {
-  const entry = entries[getHostname(url)]
+  const entry = getEntries()[getHostname(url)]
   if (!entry || entry.v !== RESULT_VERSION) return ''
   return entry.url
 }
 
 const needsResolve = (host) => {
-  const entry = entries[host]
+  const entry = getEntries()[host]
   if (!entry || entry.v !== RESULT_VERSION) return true
   return entry.fallback && Date.now() - entry.at > FALLBACK_RETRY_MS
 }
@@ -262,7 +266,7 @@ const probe = async (url, name, host, sources) => {
 export const resolveAutoIcon = (url, name = '', sources = SOURCES) => {
   const host = getHostname(url)
   if (!host) return Promise.resolve('')
-  if (!needsResolve(host)) return Promise.resolve(entries[host].url)
+  if (!needsResolve(host)) return Promise.resolve(getEntries()[host].url)
   if (pending.has(host)) return pending.get(host)
 
   const task = new Promise((resolve) => {

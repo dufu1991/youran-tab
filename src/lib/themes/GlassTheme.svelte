@@ -82,7 +82,7 @@
   </div>
 
   <div class="glass-grid px-4 mx-auto"
-    style="max-width: {gridMaxWidth}; grid-template-columns: repeat({actualCols}, 1fr);">
+    style="max-width: {gridMaxWidth}; grid-template-columns: repeat({actualCols}, minmax(0, 1fr));">
     {#each sites as site, i (site.id)}
       {#if isFolderItem(site)}
         <div

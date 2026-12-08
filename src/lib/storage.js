@@ -16,6 +16,7 @@ const extensionApi = globalThis.browser?.storage?.local ? globalThis.browser : g
 
 // 扩展存储的内存缓存，未启用扩展存储时为 null
 let cache = null
+let initialKeys
 // 本页面发出、尚未收到 onChanged 回执的写入次数，回执到达前忽略该键的变化，避免拖动滑块时值被旧回执拉回
 const pendingWrites = new Map()
 const listeners = new Map()
@@ -94,16 +95,19 @@ const handleExtensionChange = (changes, areaName) => {
 // 启动时调用一次，完成前不要读写存储。扩展存储不可用或搬迁失败（例如超出配额）时，
 // 本次继续使用 localStorage，旧数据不受影响，下次打开时会重新尝试搬迁
 export const initStorage = async () => {
-  if (!extensionApi || cache) return
-  const area = extensionApi.storage.local
-  const load = () => loadExtensionData(area)
-  const data = await (navigator.locks ? navigator.locks.request('youran-storage-init', load) : load()).catch((error) => {
-    console.error('[youran-tab] 迁移到扩展存储失败，本次继续使用 localStorage', error)
-    return null
-  })
-  if (!data) return
-  cache = new Map(Object.entries(data))
-  extensionApi.storage.onChanged.addListener(handleExtensionChange)
+  if (extensionApi && !cache) {
+    const area = extensionApi.storage.local
+    const load = () => loadExtensionData(area)
+    const data = await (navigator.locks ? navigator.locks.request('youran-storage-init', load) : load()).catch((error) => {
+      console.error('[youran-tab] 迁移到扩展存储失败，本次继续使用 localStorage', error)
+      return null
+    })
+    if (data) {
+      cache = new Map(Object.entries(data))
+      extensionApi.storage.onChanged.addListener(handleExtensionChange)
+    }
+  }
+  initialKeys ??= storageKeys()
 }
 
 export const usesExtensionStorage = () => cache !== null
@@ -114,6 +118,9 @@ export const getItem = (key) => (cache ? cache.get(key) : parseStoredText(key, l
 export const hasItem = (key) => (cache ? cache.has(key) : getItem(key) !== undefined)
 
 export const storageKeys = () => (cache ? [...cache.keys()] : Object.keys(localStorage))
+
+// 首次运行判断使用应用各 store 写入默认值之前的存储快照
+export const initialStorageKeys = () => initialKeys ?? storageKeys()
 
 // 写入值；内容没有变化时跳过，避免多个新标签页之间互相触发
 export const setItem = async (key, value) => {
@@ -127,6 +134,17 @@ export const setItem = async (key, value) => {
   cache.set(key, next)
   pendingWrites.set(key, (pendingWrites.get(key) || 0) + 1)
   await extensionApi.storage.local.set({ [key]: next })
+}
+
+// 在多个新标签页同时启动时，只有第一个页面能写入一次性标记
+export const setItemIfAbsent = async (key, value) => {
+  const write = async () => {
+    const exists = cache ? Object.hasOwn(await extensionApi.storage.local.get(key), key) : hasItem(key)
+    if (exists) return false
+    await setItem(key, value)
+    return true
+  }
+  return navigator.locks ? navigator.locks.request(key, write) : write()
 }
 
 export const removeItem = async (key) => {
