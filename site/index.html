@@ -157,6 +157,13 @@
       <path d="M8 21h8" />
       <path d="M12 17v4" />
     </symbol>
+    <symbol id="icon-check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+      <path d="m20 6-11 11-5-5" />
+    </symbol>
+    <!-- Lucide chevron-down -->
+    <symbol id="icon-chevron-down" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+      <path d="m6 9 6 6 6-6" />
+    </symbol>
     <symbol id="icon-languages" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
       <path d="m5 8 6 6" />
       <path d="m4 14 6-6 2-3" />
@@ -230,7 +237,8 @@
           Firefox
         </a>
       </div>
-      <p class="text-xs text-neutral-500 mt-4 text-balance" data-i18n="hero.compat" data-i18n-mode="html">360、QQ、搜狗、360 极速、猎豹等国产浏览器可通过 Edge 插件市场直接安装，完全兼容。</p>
+      <a href="#guide/manual-install" class="help-link mt-4 inline-block text-sm" data-i18n="hero.manualInstall">打不开扩展商店？查看手动安装步骤</a>
+      <p class="text-xs text-neutral-500 mt-3 text-balance" data-i18n="hero.compat" data-i18n-mode="html">360、QQ、搜狗、360 极速、猎豹等国产浏览器可通过 Edge 插件市场直接安装，完全兼容。</p>
 
       <!-- 产品预览：8 种主题轮播 -->
       <div id="hero-carousel" class="mt-14 sm:mt-20">
@@ -339,7 +347,7 @@
   <section class="bg-neutral-900/50 py-20">
     <div class="max-w-5xl mx-auto px-6">
       <h2 class="text-3xl font-bold text-center mb-4" data-i18n="features.title">功能丰富，轻量运行</h2>
-      <p class="text-neutral-400 text-center mb-14 max-w-lg mx-auto" data-i18n="features.subtitle">完全开源，所有数据存储在本地，无需登录，不收集任何信息。</p>
+      <p class="text-neutral-400 text-center mb-14 max-w-lg mx-auto" data-i18n="features.subtitle">完全开源，无需登录。站点列表和设置保存在浏览器本地。</p>
       <div class="grid sm:grid-cols-3 gap-6">
         <div class="p-5 rounded-xl bg-neutral-900 border border-neutral-800">
           <div class="mb-4 flex h-10 w-10 items-center justify-center rounded-lg bg-indigo-500/20 text-indigo-200">
@@ -381,7 +389,7 @@
             <svg class="h-6 w-6" aria-hidden="true"><use href="#icon-move"></use></svg>
           </div>
           <h3 class="font-semibold mb-1" data-i18n="features.organize.title">拖拽整理</h3>
-          <p class="text-sm text-neutral-400" data-i18n="features.organize.desc">编辑模式下拖动即可排序，拖到文件夹上即可归类；误删网站或文件夹可以立即撤销。</p>
+          <p class="text-sm text-neutral-400" data-i18n="features.organize.desc">在编辑模式中拖动即可排序，拖到文件夹上即可归类，也能一键去重。误删网站或文件夹可以立即撤销。</p>
         </div>
         <div class="p-5 rounded-xl bg-neutral-900 border border-neutral-800">
           <div class="mb-4 flex h-10 w-10 items-center justify-center rounded-lg bg-purple-500/20 text-purple-200">
@@ -513,20 +521,93 @@
       </a>
     </div>
   </section>
+  <section class="border-t border-neutral-800 px-6 py-16 sm:py-20" aria-labelledby="faq-title">
+    <div class="mx-auto max-w-3xl">
+      <h2 id="faq-title" class="mb-8 text-center text-3xl font-bold" data-i18n="faq.title">常见问题</h2>
+      <div class="divide-y divide-neutral-800 border-y border-neutral-800">
+        <details class="faq-item py-2">
+          <summary class="faq-question">
+            <span data-i18n="faq.install.question">打不开扩展商店，怎么安装？</span>
+            <svg class="faq-icon" aria-hidden="true" focusable="false"><use href="#icon-chevron-down"></use></svg>
+          </summary>
+          <div class="faq-panel">
+            <p class="faq-answer">
+              <span data-i18n="faq.install.answer">从 GitHub 下载与你的浏览器对应的安装包，再按手册操作。</span>
+              <a href="#guide/manual-install" class="help-link" data-i18n="guide.manual.link">查看手动安装步骤</a>
+            </p>
+          </div>
+        </details>
+        <details class="faq-item py-2">
+          <summary class="faq-question">
+            <span data-i18n="faq.price.question">需要付费或注册吗？</span>
+            <svg class="faq-icon" aria-hidden="true" focusable="false"><use href="#icon-chevron-down"></use></svg>
+          </summary>
+          <div class="faq-panel">
+            <p class="faq-answer" data-i18n="faq.price.answer">悠然标签页免费开源，安装后即可使用，无需注册。捐助完全自愿。</p>
+          </div>
+        </details>
+        <details class="faq-item py-2">
+          <summary class="faq-question">
+            <span data-i18n="faq.ads.question">新标签页会显示广告吗？</span>
+            <svg class="faq-icon" aria-hidden="true" focusable="false"><use href="#icon-chevron-down"></use></svg>
+          </summary>
+          <div class="faq-panel">
+            <p class="faq-answer" data-i18n="faq.ads.answer">悠然标签页不会在新标签页插入广告，也不使用广告追踪。</p>
+          </div>
+        </details>
+        <details class="faq-item py-2">
+          <summary class="faq-question">
+            <span data-i18n="faq.privacy.question">我的网站列表和设置保存在哪里？</span>
+            <svg class="faq-icon" aria-hidden="true" focusable="false"><use href="#icon-chevron-down"></use></svg>
+          </summary>
+          <div class="faq-panel">
+            <p class="faq-answer">
+              <span data-i18n="faq.privacy.answer">网站列表和设置保存在当前浏览器。在线获取图标、搜索或使用 AI 提问时，会连接对应的第三方服务。</span>
+              <a href="#privacy" class="help-link" data-i18n="nav.privacy">隐私政策</a>
+            </p>
+          </div>
+        </details>
+        <details class="faq-item py-2">
+          <summary class="faq-question">
+            <span data-i18n="faq.size.question">安装包有多大？会拖慢浏览器吗？</span>
+            <svg class="faq-icon" aria-hidden="true" focusable="false"><use href="#icon-chevron-down"></use></svg>
+          </summary>
+          <div class="faq-panel">
+            <p class="faq-answer">
+              <span data-i18n="faq.size.answer">各浏览器的安装包大小可在 GitHub 最新发布的附件列表中查看。页面开销随主题和背景而异。想减少动画，可以选用极简主题或纯色背景。</span>
+              <a href="https://github.com/dufu1991/youran-tab/releases/latest" class="help-link" data-i18n="guide.manual.releases">打开 GitHub 最新发布页</a>
+            </p>
+          </div>
+        </details>
+        <details class="faq-item py-2">
+          <summary class="faq-question">
+            <span data-i18n="faq.transfer.question">换电脑或浏览器，怎么带走站点和设置？</span>
+            <svg class="faq-icon" aria-hidden="true" focusable="false"><use href="#icon-chevron-down"></use></svg>
+          </summary>
+          <div class="faq-panel">
+            <p class="faq-answer">
+              <span data-i18n="faq.transfer.answer">在设置里导出「站点 + 设置」，保存 JSON 文件，再到新浏览器的悠然标签页设置里导入。同级同名文件夹会合并内容，同一列表内名称和网址均相同的网站会合并并保留最高点击次数。备份中的设置项会覆盖当前对应的设置。</span>
+              <a href="#guide/import-export" class="help-link" data-i18n="guide.importexport.title">导入导出</a>
+            </p>
+          </div>
+        </details>
+      </div>
+    </div>
+  </section>
   </div>
 
   <div id="page-privacy" class="hidden">
     <div class="max-w-3xl mx-auto px-6 pt-24 pb-20">
       <h1 class="text-3xl font-bold mb-8" data-i18n="privacy.title">隐私政策</h1>
-      <p class="text-sm text-neutral-500 mb-8" data-i18n="privacy.updated">最后更新：2026 年 11 月 18 日</p>
+      <p class="text-sm text-neutral-500 mb-8" data-i18n="privacy.updated">最后更新于 2026 年 12 月 10 日</p>
       <div class="space-y-6 text-neutral-300 leading-relaxed">
         <section>
           <h2 class="text-xl font-semibold mb-3 text-white" data-i18n="privacy.intro.title">概述</h2>
-          <p data-i18n="privacy.intro.desc">悠然标签页（以下简称"本扩展"）是一款开源的浏览器新标签页扩展。我们高度重视您的隐私，本扩展不会收集、存储或传输任何用户个人数据。</p>
+          <p data-i18n="privacy.intro.desc">悠然标签页是一款开源的浏览器新标签页扩展。本政策说明站点和设置的保存方式，以及使用各项功能时发起的网络请求。</p>
         </section>
         <section>
           <h2 class="text-xl font-semibold mb-3 text-white" data-i18n="privacy.collect.title">数据收集</h2>
-          <p data-i18n="privacy.collect.desc">本扩展不收集任何个人信息或使用数据。所有配置数据（包括站点列表、主题设置、背景设置等）均保存在浏览器本地存储中，不会发送到任何外部服务器。使用「从当前标签页添加」时，本扩展只会在本地读取当前浏览器窗口中已打开标签页和标签页分组的标题、网址与分组名称，用于展示选择列表。使用网页右键菜单「加入悠然标签页」时，本扩展只会读取你右键的这个网页的标题和网址，并保存为站点。</p>
+          <p data-i18n="privacy.collect.desc">所有配置数据（包括站点列表、主题设置、背景设置等）均保存在浏览器本地存储中。使用「从当前标签页添加」时，本扩展只会在本地读取当前浏览器窗口中已打开标签页和标签页分组的标题、网址与分组名称，用于展示选择列表。使用网页右键菜单「加入悠然标签页」时，本扩展只会读取你右键的这个网页的标题和网址，并保存为站点。</p>
         </section>
         <section>
           <h2 class="text-xl font-semibold mb-3 text-white" data-i18n="privacy.storage.title">本地存储</h2>
@@ -534,7 +615,8 @@
         </section>
         <section>
           <h2 class="text-xl font-semibold mb-3 text-white" data-i18n="privacy.network.title">网络请求</h2>
-          <p data-i18n="privacy.network.desc">本扩展仅在获取站点图标时请求公共图标服务（Google、Favicon Extractor、icon.horse）和网站自身的图标文件，请求中只包含网站域名。当你提交搜索或 AI 提问时，查询内容会直接发送至所选的第三方服务并打开结果页面。本扩展及其开发者不会收集或存储查询内容，也不会发送你的站点列表、设置、背景等本地配置数据。</p>
+          <p data-i18n="privacy.network.desc">获取网站图标时，扩展会请求网站自身的图标文件，也会向 Google、Favicon Extractor、icon.horse、Favicon.im 和 favicondl 等公共图标服务发送待查询的网站域名。当你提交搜索或 AI 提问时，查询内容会直接发送至所选的第三方服务并打开结果页面。本扩展及其开发者不会收集或存储查询内容。</p>
+          <p class="mt-2" data-i18n="privacy.iconConsent">Firefox 版默认关闭在线网站图标。可在设置的「选项」中开启「在线网站图标」，并在 Firefox 权限弹窗中确认。关闭后会继续使用本地图标、缓存图标或首字母图标。</p>
         </section>
         <section>
           <h2 class="text-xl font-semibold mb-3 text-white" data-i18n="privacy.thirdparty.title">第三方服务</h2>
@@ -546,7 +628,7 @@
         </section>
         <section>
           <h2 class="text-xl font-semibold mb-3 text-white" data-i18n="privacy.changes.title">政策变更</h2>
-          <p data-i18n="privacy.changes.desc">如本隐私政策有任何变更，我们将在此页面更新。由于本扩展不收集任何数据，预计本政策不会发生重大变化。</p>
+          <p data-i18n="privacy.changes.desc">如本隐私政策有任何变更，我们将在此页面更新。</p>
         </section>
         <section>
           <h2 class="text-xl font-semibold mb-3 text-white" data-i18n="privacy.opensource.title">开源透明</h2>
@@ -569,6 +651,63 @@
           <p data-i18n="guide.install.desc">在 Chrome 应用商店、Edge 扩展商店或 Firefox 附加组件中搜索「悠然标签页」并安装，安装后打开新标签页即可使用。360、QQ、搜狗等国产浏览器可以从 Edge 扩展商店安装。首次使用会弹出简短的新手导览帮助快速上手，默认采用便当主题与随机背景，并预置 Google、YouTube、ChatGPT 和百度 4 个网站。</p>
         </section>
         <section>
+          <h2 id="manual-install" tabindex="-1" class="mb-3 scroll-mt-24 text-xl font-semibold text-white" data-i18n="guide.manual.title">手动安装</h2>
+          <div class="installation-guide space-y-5">
+            <div class="space-y-2">
+              <a href="https://github.com/dufu1991/youran-tab/releases/latest" class="help-link font-medium" data-i18n="guide.manual.releases">打开 GitHub 最新发布页</a>
+              <p data-i18n="guide.manual.download">展开「Assets」（发布附件），按下面的步骤选择安装包。文件名中的版本号以发布页为准。</p>
+            </div>
+            <section class="rounded-lg border border-neutral-800 p-4 sm:p-5">
+              <h3 class="font-semibold text-white">Chrome</h3>
+              <ol class="mt-2 list-decimal space-y-2 pl-5">
+                <li>
+                  <a href="https://github.com/dufu1991/youran-tab/releases/latest" class="help-link font-medium" data-manual-zip="chrome" data-i18n="guide.manual.chrome.download">下载最新 Chrome ZIP</a>
+                  <span class="text-sm text-neutral-400" data-i18n="guide.manual.chrome.package" data-i18n-mode="html">文件名格式为 <code>youran-tab-chrome-{version}.zip</code>。</span>
+                </li>
+                <li data-i18n="guide.manual.unzip">解压下载的 ZIP。Windows 上可右键选择「全部解压缩」，macOS 上可双击 ZIP 解压。</li>
+                <li data-i18n="guide.manual.chrome.open" data-i18n-mode="html">在 Chrome 地址栏输入 <code>chrome://extensions</code> 并按回车，开启「开发者模式」。</li>
+                <li data-i18n="guide.manual.chrome.load" data-i18n-mode="html">点击「加载未打包的扩展程序」，选择打开后能直接看到 <code>manifest.json</code> 的那个文件夹。</li>
+                <li data-i18n="guide.manual.newTab">打开一个新标签页，看到悠然标签页就安装成功了。如果浏览器询问是否保留新标签页更改，选择保留。</li>
+              </ol>
+            </section>
+            <section class="rounded-lg border border-neutral-800 p-4 sm:p-5">
+              <h3 class="font-semibold text-white">Microsoft Edge</h3>
+              <ol class="mt-2 list-decimal space-y-2 pl-5">
+                <li>
+                  <a href="https://github.com/dufu1991/youran-tab/releases/latest" class="help-link font-medium" data-manual-zip="edge" data-i18n="guide.manual.edge.download">下载最新 Edge ZIP</a>
+                  <span class="text-sm text-neutral-400" data-i18n="guide.manual.edge.package" data-i18n-mode="html">文件名格式为 <code>youran-tab-edge-{version}.zip</code>。</span>
+                </li>
+                <li data-i18n="guide.manual.unzip">解压下载的 ZIP。Windows 上可右键选择「全部解压缩」，macOS 上可双击 ZIP 解压。</li>
+                <li data-i18n="guide.manual.edge.open" data-i18n-mode="html">在 Edge 地址栏输入 <code>edge://extensions</code> 并按回车，开启「开发人员模式」。</li>
+                <li data-i18n="guide.manual.edge.load" data-i18n-mode="html">点击「加载解压缩的扩展」，选择打开后能直接看到 <code>manifest.json</code> 的那个文件夹。</li>
+                <li data-i18n="guide.manual.newTab">打开一个新标签页，看到悠然标签页就安装成功了。如果浏览器询问是否保留新标签页更改，选择保留。</li>
+              </ol>
+            </section>
+            <section class="rounded-lg border border-neutral-800 p-4 sm:p-5">
+              <h3 class="font-semibold text-white">Firefox</h3>
+              <ol class="mt-2 list-decimal space-y-2 pl-5">
+                <li data-i18n="guide.manual.firefox.package" data-i18n-mode="html">下载以 <code>-signed.xpi</code> 结尾的签名包，接下来直接选这个文件安装。</li>
+                <li data-i18n="guide.manual.firefox.open" data-i18n-mode="html">在 Firefox 地址栏输入 <code>about:addons</code> 并按回车，打开右上角的齿轮菜单。</li>
+                <li data-i18n="guide.manual.firefox.load">点击「从文件安装附加组件」，选中刚下载的 XPI 文件，点击「添加」。</li>
+                <li data-i18n="guide.manual.newTab">打开一个新标签页，看到悠然标签页就安装成功了。如果浏览器询问是否保留新标签页更改，选择保留。</li>
+              </ol>
+              <p class="mt-3 text-sm text-neutral-400">
+                <span data-i18n="guide.manual.firefox.waiting">如果最新发布页还没有 Firefox 签名包，可以在历史发布中找上一份签名包。</span>
+                <a href="https://github.com/dufu1991/youran-tab/releases" class="help-link" data-i18n="guide.manual.history">查看历史发布</a>
+              </p>
+            </section>
+            <section class="space-y-2">
+              <h3 class="font-semibold text-white" data-i18n="guide.manual.update.title">手动安装后如何更新？</h3>
+              <p>
+                <span data-i18n="guide.manual.update.backup">更新前先导出站点和设置，留一份备份。</span>
+                <a href="#guide/import-export" class="help-link" data-i18n="guide.importexport.title">导入导出</a>
+              </p>
+              <p data-i18n="guide.manual.update.chromium">在 Chrome 或 Edge 中从解压文件夹加载的，请保留文件夹的位置，用新版 ZIP 解压出的文件替换其中的内容，再到扩展管理页点击悠然标签页的「重新加载」。</p>
+              <p data-i18n="guide.manual.update.firefox">Firefox 可以用同一个「从文件安装附加组件」菜单安装新版签名包。</p>
+            </section>
+          </div>
+        </section>
+        <section>
           <h2 class="text-xl font-semibold mb-3 text-white" data-i18n="guide.addsite.title">添加网站</h2>
           <p data-i18n="guide.addsite.desc" data-i18n-mode="html">有 3 种方式：<br />1. <strong>手动添加</strong>：在设置中打开「编辑模式」后点击「＋」添加网站，或在空白处右键选择「添加网站」，填写网址（可省略 http:// 或 https://）和名称即可，图标会自动获取。<br />2. <strong>从当前标签页添加</strong>：在添加弹窗中直接选择已打开的标签页，详见下文。<br />3. <strong>在网页上右键加入</strong>：浏览网页时随手收藏，详见下文。</p>
         </section>
@@ -586,7 +725,7 @@
         </section>
         <section>
           <h2 class="text-xl font-semibold mb-3 text-white" data-i18n="guide.organize.title">编辑与整理</h2>
-          <p data-i18n="guide.organize.desc" data-i18n-mode="html">在设置中打开「编辑模式」后，悬停或点击网站与文件夹即可编辑或删除；拖动可以调整顺序，拖到文件夹中间即可放进文件夹，完成后点击「完成」退出。删除网站或文件夹后会出现「撤销」提示，误删可以立即恢复。同时打开多个新标签页时，在其中一个页面中的修改会自动同步到其他页面。</p>
+          <p data-i18n="guide.organize.desc" data-i18n-mode="html">将鼠标移到页面右下角，点击出现的设置按钮。也可以用键盘聚焦并打开设置。在设置中打开「编辑模式」后，悬停或点击网站与文件夹即可编辑或删除。拖动可以调整顺序，拖到文件夹中间即可放进文件夹。点击页面顶部的「去重」可合并重复网站和同级同名文件夹，整理好后点击「完成」退出。删除网站或文件夹后会出现「撤销」提示，误删可以立即恢复。同时打开多个新标签页时，在其中一个页面中的修改会自动同步到其他页面。</p>
         </section>
         <section>
           <h2 class="text-xl font-semibold mb-3 text-white" data-i18n="guide.contextmenu.title">右键菜单</h2>
@@ -594,7 +733,8 @@
         </section>
         <section>
           <h2 class="text-xl font-semibold mb-3 text-white" data-i18n="guide.icons.title">网站图标</h2>
-          <p data-i18n="guide.icons.desc" data-i18n-mode="html">图标默认为「自动」：同时向网站自身、浏览器内置图标、Google、Favicon Extractor 和 icon.horse 等来源请求，跳过占位图，挑出最清晰的一个并保存在本地；都没有时生成首字母图标。编辑网站时也可以手动指定 Google、Extractor 或 icon.horse 作为图标源，或者上传自定义图标，并调整图标圆角。暗色模式下可以单独设置一套图标，适合在深色背景下看不清的线条图标。图标会长期缓存在本地，修改网站或更换图标源后会自动重新获取，不再使用的历史缓存会在空闲时自动清理。</p>
+          <p class="mb-2" data-i18n="privacy.iconConsent">Firefox 版默认关闭在线网站图标。可在设置的「选项」中开启「在线网站图标」，并在 Firefox 权限弹窗中确认。关闭后会继续使用本地图标、缓存图标或首字母图标。</p>
+          <p data-i18n="guide.icons.desc" data-i18n-mode="html">图标默认为「自动」：同时向网站自身、浏览器内置图标、Google、Favicon Extractor、icon.horse、Favicon.im 和 favicondl 等来源请求，跳过占位图，挑出最清晰的一个并保存在本地；都没有时生成首字母图标。编辑网站时也可以手动指定 Google、Extractor、icon.horse、Favicon.im 或 favicondl 作为图标源，或者上传自定义图标，并调整图标圆角。暗色模式下可以单独设置一套图标，适合在深色背景下看不清的线条图标。图标会长期缓存在本地，修改网站或更换图标源后会自动重新获取，不再使用的历史缓存会在空闲时自动清理。</p>
         </section>
         <section>
           <h2 class="text-xl font-semibold mb-3 text-white" data-i18n="guide.search.title">搜索功能</h2>
@@ -649,12 +789,12 @@
           <p data-i18n="guide.align.desc">内容支持顶部、居中、底部 3 种垂直对齐方式。每种主题的对齐方式独立保存，互不影响。</p>
         </section>
         <section>
-          <h2 class="text-xl font-semibold mb-3 text-white" data-i18n="guide.importexport.title">导入导出</h2>
-          <p data-i18n="guide.importexport.desc" data-i18n-mode="html">在设置中可以导出数据，导出时可选择「仅站点」「仅设置」或「站点 + 设置」，文件名会自动带上扩展版本号。站点数据包含文件夹结构、文件夹图标与样式以及内部网站。导入时，站点会与现有数据合并并跳过重复项；设置会覆盖当前所有设置，导入后页面自动刷新。来自更高版本的文件需要先升级扩展再导入。终端主题中也可以使用 <code class="px-1.5 py-0.5 rounded bg-neutral-800 text-green-400 text-sm">export [all|sites|settings]</code> 和 <code class="px-1.5 py-0.5 rounded bg-neutral-800 text-green-400 text-sm">import</code> 命令完成相同操作。</p>
+          <h2 id="import-export" tabindex="-1" class="text-xl font-semibold mb-3 scroll-mt-24 text-white" data-i18n="guide.importexport.title">导入导出</h2>
+          <p data-i18n="guide.importexport.desc" data-i18n-mode="html">在设置中可以导出数据，导出时可选择「仅站点」「仅设置」或「站点 + 设置」，文件名会自动带上扩展版本号。站点数据包含文件夹结构、文件夹图标与样式以及内部网站。导入时，站点会与现有数据合并。同级同名文件夹会合并内容，保留已有文件夹的样式。主列表和各文件夹内分别合并名称和网址均相同的网站，保留最高点击次数。备份中的设置项会覆盖当前对应的设置，导入设置后页面自动刷新。来自更高版本的文件需要先升级扩展再导入。终端主题中也可以使用 <code class="px-1.5 py-0.5 rounded bg-neutral-800 text-green-400 text-sm">export [all|sites|settings]</code> 和 <code class="px-1.5 py-0.5 rounded bg-neutral-800 text-green-400 text-sm">import</code> 命令完成相同操作。</p>
         </section>
         <section>
           <h2 class="text-xl font-semibold mb-3 text-white" data-i18n="guide.browser.title">权限说明</h2>
-          <p data-i18n="guide.browser.desc" data-i18n-mode="html">各项浏览器权限的用途如下：<br />1. <code class="px-1.5 py-0.5 rounded bg-neutral-800 text-green-400 text-sm">tabs</code>、<code class="px-1.5 py-0.5 rounded bg-neutral-800 text-green-400 text-sm">tabGroups</code>：添加网站或新建文件夹时读取当前窗口标签页的标题、网址和分组名称，以及把文件夹在标签页分组中打开。<br />2. <code class="px-1.5 py-0.5 rounded bg-neutral-800 text-green-400 text-sm">contextMenus</code>：在网页右键菜单中提供「加入悠然标签页」。<br />3. <code class="px-1.5 py-0.5 rounded bg-neutral-800 text-green-400 text-sm">activeTab</code>、<code class="px-1.5 py-0.5 rounded bg-neutral-800 text-green-400 text-sm">scripting</code>：加入网页后，在当前网页右上角显示一条提示。<br />4. <code class="px-1.5 py-0.5 rounded bg-neutral-800 text-green-400 text-sm">storage</code>：保存站点和设置，并在后台和新标签页之间传递待加入的网页。<br />5. <code class="px-1.5 py-0.5 rounded bg-neutral-800 text-green-400 text-sm">unlimitedStorage</code>（仅 Chrome 和 Edge）：解除扩展存储的容量上限，上传的自定义图标较多时也能完整保存。<br />6. <code class="px-1.5 py-0.5 rounded bg-neutral-800 text-green-400 text-sm">search</code>：在需要时调用浏览器默认的搜索引擎。<br />7. <code class="px-1.5 py-0.5 rounded bg-neutral-800 text-green-400 text-sm">favicon</code>（仅 Chrome 和 Edge）：读取浏览器内置的网站图标，作为图标来源之一。<br />8. 图标服务的访问权限（Google、gstatic、Favicon Extractor、icon.horse）：获取并缓存网站图标。</p>
+          <p data-i18n="guide.browser.desc" data-i18n-mode="html">各项浏览器权限的用途如下：<br />1. <code class="px-1.5 py-0.5 rounded bg-neutral-800 text-green-400 text-sm">tabs</code>、<code class="px-1.5 py-0.5 rounded bg-neutral-800 text-green-400 text-sm">tabGroups</code>：添加网站或新建文件夹时读取当前窗口标签页的标题、网址和分组名称，以及把文件夹在标签页分组中打开。<br />2. <code class="px-1.5 py-0.5 rounded bg-neutral-800 text-green-400 text-sm">contextMenus</code>：在网页右键菜单中提供「加入悠然标签页」。<br />3. <code class="px-1.5 py-0.5 rounded bg-neutral-800 text-green-400 text-sm">activeTab</code>、<code class="px-1.5 py-0.5 rounded bg-neutral-800 text-green-400 text-sm">scripting</code>：加入网页后，在当前网页右上角显示一条提示。<br />4. <code class="px-1.5 py-0.5 rounded bg-neutral-800 text-green-400 text-sm">storage</code>：保存站点和设置，并在后台和新标签页之间传递待加入的网页。<br />5. <code class="px-1.5 py-0.5 rounded bg-neutral-800 text-green-400 text-sm">unlimitedStorage</code>（仅 Chrome 和 Edge）：解除扩展存储的容量上限，上传的自定义图标较多时也能完整保存。<br />6. <code class="px-1.5 py-0.5 rounded bg-neutral-800 text-green-400 text-sm">search</code>：在需要时调用浏览器默认的搜索引擎。<br />7. <code class="px-1.5 py-0.5 rounded bg-neutral-800 text-green-400 text-sm">favicon</code>（仅 Chrome 和 Edge）：读取浏览器内置的网站图标，作为图标来源之一。<br />8. 图标服务的访问权限（Google、gstatic、Favicon Extractor、icon.horse、Favicon.im、favicondl）：获取并缓存网站图标。</p>
         </section>
         <section>
           <h2 class="text-xl font-semibold mb-3 text-white" data-i18n="guide.reset.title">重置设置与清除缓存</h2>

@@ -1,4 +1,4 @@
-Youran Tab replaces the new tab page with a customizable start page. All data stays on the user's device; nothing is collected or sent to the developer.
+Youran Tab replaces the new tab page with a customizable start page. The extension stores the user's saved sites and settings locally. Online icon requests use the optional browsingActivity data permission.
 Changelog: https://youran-tab.du-fu.com/#changelog
 Privacy policy: https://youran-tab.du-fu.com/#privacy
 
@@ -8,9 +8,11 @@ Permissions:
 - activeTab, scripting: after the user clicks that menu item, run a bundled function from background.js that shows a short confirmation toast on that page. Page content is not read and no remote code is executed.
 - storage: saves sites and settings in storage.local (migrated from localStorage on first run) and passes pages added from the context menu to the new tab page.
 - search: runs searches with the browser's default search engine.
-- Host permissions (Google favicons, gstatic, faviconextractor.com, icon.horse): fetch site icons; only the site domain is sent.
+- Host permissions (Google favicons, gstatic, faviconextractor.com, icon.horse, a.favicon.im, favicondl.com) allow fetching site icons. Icon services receive the site domain after the user grants the optional data permission. Local, cached, and initial-letter icons work without it.
 
 How to test: open a new tab to see the start page. Then right-click any http/https web page and choose "Add to Youran Tab" (choose "Main list" if a submenu appears). A toast appears on the page, and the page is added to the new tab page.
+
+To test icon consent, open Settings, then Options, and turn on Online site icons. Decline the Firefox prompt to keep local, cached, or initial-letter icons. Turn it on again and grant the permission to retrieve online icons. Turn the setting off or revoke the permission in the Add-ons Manager to stop online icon requests.
 
 Source build steps (requires Bun 1.x):
 1. bun install
