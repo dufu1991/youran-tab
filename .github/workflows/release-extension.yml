@@ -119,52 +119,12 @@ jobs:
       - name: Install dependencies
         run: bun install
 
-      - name: Setup Chrome
-        uses: browser-actions/setup-chrome@v1
-
-      - name: Build release assets
+      - name: Build manual installation ZIPs
         env:
           VERSION: ${{ needs.version.outputs.version }}
-          CHROME_CRX_PRIVATE_KEY: ${{ secrets.CHROME_CRX_PRIVATE_KEY }}
-          EDGE_CRX_PRIVATE_KEY: ${{ secrets.EDGE_CRX_PRIVATE_KEY }}
-          CRX_PRIVATE_KEY: ${{ secrets.CRX_PRIVATE_KEY }}
         shell: bash
         run: |
           set -euo pipefail
-
-          detect_chrome_bin() {
-            if [[ -n "${CHROME_BIN:-}" && -x "${CHROME_BIN}" ]]; then
-              printf '%s\n' "${CHROME_BIN}"
-              return 0
-            fi
-
-            local candidates=(
-              google-chrome
-              google-chrome-stable
-              chromium
-              chromium-browser
-              chrome
-            )
-
-            local candidate
-            for candidate in "${candidates[@]}"; do
-              if command -v "${candidate}" >/dev/null 2>&1; then
-                command -v "${candidate}"
-                return 0
-              fi
-            done
-
-            echo "Chrome binary not found. Set CHROME_BIN first." >&2
-            exit 1
-          }
-
-          write_key_file() {
-            local key_content="$1"
-            local key_path="$2"
-
-            printf '%s' "${key_content}" > "${key_path}"
-            chmod 600 "${key_path}"
-          }
 
           zip_dir() {
             local source_dir="$1"
@@ -177,79 +137,14 @@ jobs:
             )
           }
 
-          pack_crx_if_key() {
-            local chrome_bin="$1"
-            local source_dir="$2"
-            local key_content="$3"
-            local key_path="$4"
-            local output_path="$5"
-            local browser_name="$6"
-            local packed_path="${GITHUB_WORKSPACE}/${source_dir}.crx"
-
-            if [[ -z "${key_content}" ]]; then
-              printf 'Skipping %s CRX packaging because no private key secret is configured.\n' "${browser_name}"
-              return 0
-            fi
-
-            rm -f "${packed_path}" "${output_path}"
-            write_key_file "${key_content}" "${key_path}"
-
-            "${chrome_bin}" \
-              --no-sandbox \
-              --pack-extension="${GITHUB_WORKSPACE}/${source_dir}" \
-              --pack-extension-key="${key_path}"
-
-            mv "${packed_path}" "${output_path}"
-          }
-
           release_dir="${GITHUB_WORKSPACE}/release"
-          temp_dir="$(mktemp -d)"
-
-          trap 'rm -rf "'"${temp_dir}"'"; rm -f "'"${GITHUB_WORKSPACE}"'/dist.crx" "'"${GITHUB_WORKSPACE}"'/dist-edge.crx"' EXIT
-
-          chrome_key="${CHROME_CRX_PRIVATE_KEY:-${CRX_PRIVATE_KEY:-}}"
-          edge_key="${EDGE_CRX_PRIVATE_KEY:-${CRX_PRIVATE_KEY:-}}"
-          chrome_key_path="${temp_dir}/chrome.pem"
-          edge_key_path="${temp_dir}/edge.pem"
-          chrome_output="${release_dir}/youran-tab-chrome-${VERSION}.zip"
-          chrome_store_output="${release_dir}/youran-tab-chrome-webstore-${VERSION}.zip"
-          chrome_crx_output="${release_dir}/youran-tab-chrome-${VERSION}.crx"
-          edge_output="${release_dir}/youran-tab-edge-${VERSION}.zip"
-          edge_crx_output="${release_dir}/youran-tab-edge-${VERSION}.crx"
-          firefox_output="${release_dir}/youran-tab-firefox-${VERSION}-unsigned.xpi"
-          source_output="${release_dir}/youran-tab-source-${VERSION}.zip"
-          chrome_bin=""
-
           mkdir -p "${release_dir}"
 
           bun run build
+          zip_dir dist "${release_dir}/youran-tab-chrome-${VERSION}.zip"
+
           bun run build:edge
-          bun run build:firefox
-
-          zip_dir dist "${chrome_output}"
-          zip_dir dist "${chrome_store_output}"
-          zip_dir dist-edge "${edge_output}"
-          zip_dir dist-firefox "${firefox_output}"
-          SOURCE_ZIP_OUTPUT="${source_output}" bun run pack:source
-
-          if [[ -n "${chrome_key}" || -n "${edge_key}" ]]; then
-            chrome_bin="$(detect_chrome_bin)"
-          fi
-
-          pack_crx_if_key "${chrome_bin}" dist "${chrome_key}" "${chrome_key_path}" "${chrome_crx_output}" "Chrome"
-          pack_crx_if_key "${chrome_bin}" dist-edge "${edge_key}" "${edge_key_path}" "${edge_crx_output}" "Edge"
-
-          printf 'Created %s\n' "${chrome_output}"
-          printf 'Created %s\n' "${chrome_store_output}"
-          printf 'Created %s\n' "${edge_output}"
-          printf 'Created %s\n' "${firefox_output}"
-          printf 'Created %s\n' "${source_output}"
-          if [[ -f "${chrome_crx_output}" ]]; then
-            printf 'Created %s\n' "${chrome_crx_output}"
-          fi
-          if [[ -f "${edge_crx_output}" ]]; then
-            printf 'Created %s\n' "${edge_crx_output}"
-          fi
+          zip_dir dist-edge "${release_dir}/youran-tab-edge-${VERSION}.zip"
 
       - name: Publish GitHub Release
         env:
@@ -258,16 +153,22 @@ jobs:
           VERSION: ${{ needs.version.outputs.version }}
         shell: bash
         run: |
-          shopt -s nullglob
-          assets=(release/*.crx release/*.zip release/*.xpi)
+          set -euo pipefail
+
+          assets=(
+            "release/youran-tab-chrome-${VERSION}.zip"
+            "release/youran-tab-edge-${VERSION}.zip"
+          )
+          for asset in "${assets[@]}"; do
+            if [[ ! -f "${asset}" ]]; then
+              printf 'Release asset not found: %s\n' "${asset}" >&2
+              exit 1
+            fi
+          done
+
           release_notes="$(mktemp)"
 
           printf '完整版本记录请看：\n%s\n' 'https://youran-tab.du-fu.com/#changelog' > "${release_notes}"
-
-          if (( ${#assets[@]} == 0 )); then
-            printf 'No release assets found.\n' >&2
-            exit 1
-          fi
 
           if gh release view "${TAG_NAME}" >/dev/null 2>&1; then
             gh release edit "${TAG_NAME}" \

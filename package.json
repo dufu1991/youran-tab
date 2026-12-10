@@ -9,9 +9,9 @@
     "build": "vite build && node scripts/apply-browser-manifest.js chrome dist",
     "build:edge": "vite build --outDir dist-edge && node scripts/apply-browser-manifest.js edge dist-edge",
     "build:firefox": "vite build --outDir dist-firefox && node scripts/apply-browser-manifest.js firefox dist-firefox",
-    "pack": "mkdir -p release && rm -f release/youran-tab-chrome.zip && cd dist && zip -r ../release/youran-tab-chrome.zip . -x '.DS_Store' '*/.DS_Store'",
-    "pack:edge": "mkdir -p release && rm -f release/youran-tab-edge.zip && cd dist-edge && zip -r ../release/youran-tab-edge.zip . -x '.DS_Store' '*/.DS_Store'",
-    "pack:firefox": "mkdir -p release && rm -f release/youran-tab-firefox.zip && (cd dist-firefox && zip -r ../release/youran-tab-firefox.zip . -x '.DS_Store' '*/.DS_Store') && bun run pack:source",
+    "pack": "bun scripts/pack-browser-zip.js chrome",
+    "pack:edge": "bun scripts/pack-browser-zip.js edge",
+    "pack:firefox": "bun scripts/pack-browser-zip.js firefox && bun run pack:source",
     "pack:source": "bun scripts/pack-source-zip.js",
     "release": "bun run build && bun run pack && bun run build:edge && bun run pack:edge && bun run build:firefox && bun run pack:firefox",
     "preview": "vite preview"

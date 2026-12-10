@@ -1,0 +1,35 @@
+name: Sync Firefox Signed Package
+
+on:
+  schedule:
+    - cron: '17 2 * * *'
+  workflow_dispatch:
+    inputs:
+      version:
+        description: '扩展版本，例如 0.6.0。留空时同步 Mozilla 当前公开版本。'
+        type: string
+        required: false
+
+permissions:
+  contents: write
+
+concurrency:
+  group: sync-firefox-signed-xpi
+  cancel-in-progress: false
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Bun
+        uses: oven-sh/setup-bun@v2
+
+      - name: Upload the signed XPI to its GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          FIREFOX_VERSION: ${{ inputs.version }}
+        run: bun scripts/sync-firefox-release.js

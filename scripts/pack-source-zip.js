@@ -1,4 +1,4 @@
-import { existsSync, mkdirSync, rmSync } from 'node:fs'
+import { existsSync, mkdirSync, readFileSync, rmSync } from 'node:fs'
 import { spawnSync } from 'node:child_process'
 import { dirname, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -6,9 +6,10 @@ import { fileURLToPath } from 'node:url'
 const scriptDir = dirname(fileURLToPath(import.meta.url))
 const rootDir = resolve(scriptDir, '..')
 const releaseDir = resolve(rootDir, 'release')
+const { version } = JSON.parse(readFileSync(resolve(rootDir, 'package.json'), 'utf8'))
 const outputPath = resolve(
   rootDir,
-  process.env.SOURCE_ZIP_OUTPUT || 'release/youran-tab-source.zip'
+  process.env.SOURCE_ZIP_OUTPUT || `release/youran-tab-source-${version}.zip`
 )
 
 const includeEntries = [
