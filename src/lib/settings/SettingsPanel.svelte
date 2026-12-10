@@ -4,10 +4,12 @@
   import { themeKeys } from '../themes/index.js'
   import { CHANGELOG_URL, getAppVersion } from '../appInfo.js'
   import { clearIconCache } from '../iconCache.js'
+  import { requiresOnlineIconConsent } from '../onlineIconConsent.js'
   import ThemeSettings from '../ThemeSettings.svelte'
   import SearchSettings from './SearchSettings.svelte'
   import BackgroundSettings from './BackgroundSettings.svelte'
   import SettingSwitch from './SettingSwitch.svelte'
+  import OnlineIconSetting from './OnlineIconSetting.svelte'
   import { dividerClass, ghostButtonClass, sectionTitleClass, segmentedButtonClass } from './settingsStyles.js'
 
   // onconfirm(message, action)：危险操作交给外层弹出确认框
@@ -90,7 +92,7 @@
       <BackgroundSettings />
     {/if}
 
-    {#if !isTerminal}
+    {#if !isTerminal || requiresOnlineIconConsent}
       <hr class={dividerClass} />
       <div>
         <div class={sectionTitleClass}>{$t('settings.options')}</div>
@@ -98,7 +100,12 @@
           {#if showTitleOption}
             <SettingSwitch label={$t('settings.showTitle')} checked={$showSiteTitle} onchange={(value) => showSiteTitle.set(value)} />
           {/if}
-          <SettingSwitch label={$t('settings.editMode')} checked={$editMode} onchange={(value) => editMode.set(value)} />
+          {#if !isTerminal}
+            <SettingSwitch label={$t('settings.editMode')} checked={$editMode} onchange={(value) => editMode.set(value)} />
+          {/if}
+          {#if requiresOnlineIconConsent}
+            <OnlineIconSetting />
+          {/if}
         </div>
       </div>
     {/if}

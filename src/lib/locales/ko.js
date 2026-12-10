@@ -1,5 +1,10 @@
 export default {
   appName: 'Youran Tab',
+  onlineIcons: {
+    label: '온라인 사이트 아이콘',
+    description: '켜면 웹사이트와 아이콘 서비스에 아이콘을 요청하며, 아이콘 서비스에는 사이트 도메인이 전송됩니다. 끄면 로컬 아이콘, 캐시된 아이콘 또는 첫 글자 아이콘을 사용합니다.',
+    error: '권한을 업데이트할 수 없습니다. 다시 시도하거나 Firefox 부가 기능 관리자에서 권한을 확인하세요.',
+  },
   onboarding: {
     searchTitle: '검색 및 질문',
     searchDescription: '여기에서 웹을 검색하세요. 왼쪽 아이콘을 눌러 검색 엔진이나 AI 도우미를 바꿀 수 있어요.',

@@ -11,18 +11,19 @@
 // <img> 遇到 404 也会显示返回的图片，所以不能只依赖 onerror 判断；
 // 图片的标称尺寸也不可靠，要量出缩小后仍不丢细节的最小尺寸，才是真实清晰度
 
+import { remoteIconSources } from './faviconSources.js'
+import { onlineIconConsent, requiresOnlineIconConsent } from './onlineIconConsent.js'
 import { getItem, removeItem, setItem } from './storage.js'
 
 const STORAGE_KEY = 'newtab_auto_icons'
 // 结果的判定规则版本；规则调整后旧结果会重新探测
-const RESULT_VERSION = 2
+const RESULT_VERSION = 3
 // 只找到首字母兜底图标时，隔一段时间再重新探测，网站可能后来加了图标
 const FALLBACK_RETRY_MS = 7 * 24 * 60 * 60 * 1000
 const REQUEST_TIMEOUT_MS = 6000
 const MAX_CONCURRENT = 4
 
 const isEdge = typeof navigator !== 'undefined' && /\bEdg\//.test(navigator.userAgent)
-const isFirefox = typeof navigator !== 'undefined' && /\bFirefox\//.test(navigator.userAgent)
 
 let entries = null
 const getEntries = () => {
@@ -41,7 +42,7 @@ export const clearAutoIcons = () => {
 }
 
 export const getHostname = (url) => {
-  if (!/^https?:\/\//.test(url || '')) return ''
+  if (!/^https?:\/\//i.test(url || '') || !URL.canParse(url)) return ''
   return new URL(url).hostname
 }
 
@@ -76,37 +77,92 @@ export const createLetterIcon = (name, host) => {
 
 // ---------- 探测工具 ----------
 
-const loadImage = (src) => new Promise((resolve) => {
-  const img = new Image()
-  const timer = setTimeout(() => resolve(null), REQUEST_TIMEOUT_MS)
-  img.onload = () => {
-    clearTimeout(timer)
-    resolve(img)
-  }
-  img.onerror = () => {
-    clearTimeout(timer)
+const loadImage = (src, signal) => new Promise((resolve) => {
+  if (signal?.aborted) {
     resolve(null)
+    return
   }
+  const img = new Image()
+  const finish = (result) => {
+    clearTimeout(timer)
+    signal?.removeEventListener('abort', cancel)
+    img.onload = null
+    img.onerror = null
+    resolve(result)
+  }
+  const cancel = () => {
+    finish(null)
+    img.removeAttribute('src')
+  }
+  const timer = setTimeout(cancel, REQUEST_TIMEOUT_MS)
+  img.onload = () => finish(img)
+  img.onerror = () => finish(null)
+  signal?.addEventListener('abort', cancel, { once: true })
   img.src = src
 })
 
 // 请求图标：返回响应（状态码非 200 或不是图片时为 null）；请求本身失败（网络错误或没有主机权限导致跨域受限）时返回 'blocked'
-const fetchIcon = (src) => fetch(src, { signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS) })
-  .then((response) => (response.ok && (response.headers.get('content-type') || '').startsWith('image/') ? response : null))
-  .catch(() => 'blocked')
+const fetchIcon = (src, signal) => {
+  if (signal?.aborted) return Promise.resolve(null)
+  const timeout = AbortSignal.timeout(REQUEST_TIMEOUT_MS)
+  return fetch(src, { signal: signal ? AbortSignal.any([signal, timeout]) : timeout })
+    .then((response) => (response.ok && (response.headers.get('content-type') || '').startsWith('image/') ? response : null))
+    .catch(() => signal?.aborted ? null : 'blocked')
+}
 
 const SHARPNESS_SIZES = [16, 32, 64, 128, 256]
 // 尺寸翻倍时梯度能量的增长倍数：清晰图片约为 2，放大来的图片在超过原始尺寸后接近 1
 const SHARPNESS_MIN_RATIO = 1.45
+const MAX_PIXEL_SCAN_SIDE = 512
+
+const drawIcon = (source, width, height, smooth = true) => {
+  const canvas = document.createElement('canvas')
+  canvas.width = width
+  canvas.height = height
+  const context = canvas.getContext('2d', { willReadFrequently: true })
+  context.imageSmoothingEnabled = smooth
+  context.imageSmoothingQuality = 'high'
+  context.drawImage(source, 0, 0, width, height)
+  return context
+}
+
+const greatestCommonDivisor = (a, b) => {
+  while (b > 0) {
+    const remainder = a % b
+    a = b
+    b = remainder
+  }
+  return a
+}
+
+// 最近邻放大后的颜色变化只出现在像素块边界，两个方向上的边界共同决定放大倍数
+export const getPixelRepeatScale = (pixels, width, height) => {
+  let scale = greatestCommonDivisor(width, height)
+  for (let y = 0; y < height && scale > 1; y += 1) {
+    for (let x = 0; x < width && scale > 1; x += 1) {
+      const index = y * width + x
+      if (x % scale !== 0 && pixels[index] !== pixels[index - 1]) {
+        scale = greatestCommonDivisor(scale, x)
+      }
+      if (y % scale !== 0 && pixels[index] !== pixels[index - width]) {
+        scale = greatestCommonDivisor(scale, y)
+      }
+    }
+  }
+  return scale
+}
+
+const measurePixelRepeatScale = (source, width, height) => {
+  // 限制原尺寸取样的内存用量，更大的图片仍按梯度估算
+  if (Math.max(width, height) > MAX_PIXEL_SCAN_SIDE) return 1
+  const { data } = drawIcon(source, width, height).getImageData(0, 0, width, height)
+  const pixels = new Uint32Array(data.buffer, data.byteOffset, width * height)
+  return getPixelRepeatScale(pixels, width, height)
+}
 
 // 梯度能量：相邻像素亮度差的平方和，透明像素按白底合成
 const gradientEnergy = (source, side) => {
-  const canvas = document.createElement('canvas')
-  canvas.width = side
-  canvas.height = side
-  const context = canvas.getContext('2d', { willReadFrequently: true })
-  context.imageSmoothingQuality = 'high'
-  context.drawImage(source, 0, 0, side, side)
+  const context = drawIcon(source, side, side)
   const data = context.getImageData(0, 0, side, side).data
   const luminance = new Float32Array(side * side)
   for (let i = 0; i < side * side; i += 1) {
@@ -125,20 +181,23 @@ const gradientEnergy = (source, side) => {
   return energy
 }
 
-// 量出图片真实承载的清晰度：清晰图片每放大一倍，边缘的梯度能量约翻倍；
-// 由小图放大而来的图片超过原始尺寸后能量几乎不再增长。返回能量仍在正常增长的最大尺寸，
-// 例如把 32px 小图放大成 128px 的图片会量出 32，而不是标称的 128
-export const measureSharpness = (source, width) => {
-  const sizes = SHARPNESS_SIZES.filter((size) => size <= width)
-  if (sizes.length < 2) return width
-  let previous = gradientEnergy(source, sizes[0])
-  if (previous === 0) return width
+// 先去掉最近邻放大重复的像素，再用梯度估算其余放大方式下保留的细节
+export const measureSharpness = (source, width, height = width) => {
+  const side = Math.min(width, height)
+  if (side < SHARPNESS_SIZES[1]) return side
+  const scale = measurePixelRepeatScale(source, width, height)
+  const effectiveSide = side / scale
+  const sizes = SHARPNESS_SIZES.filter((size) => size <= effectiveSide)
+  if (sizes.length < 2) return effectiveSide
+  const icon = scale > 1 ? drawIcon(source, width / scale, height / scale, false).canvas : source
+  let previous = gradientEnergy(icon, sizes[0])
+  if (previous === 0) return effectiveSide
   for (let i = 1; i < sizes.length; i += 1) {
-    const energy = gradientEnergy(source, sizes[i])
+    const energy = gradientEnergy(icon, sizes[i])
     if (energy / previous < SHARPNESS_MIN_RATIO) return sizes[i - 1]
     previous = energy
   }
-  return width
+  return effectiveSide
 }
 
 // 量取响应中的图片；SVG 是矢量图，视为足够清晰
@@ -147,7 +206,7 @@ const measureResponse = async (response) => {
   if (blob.type.includes('svg')) return 512
   const bitmap = await createImageBitmap(blob).catch(() => null)
   if (!bitmap) return 0
-  const score = measureSharpness(bitmap, Math.min(bitmap.width, bitmap.height))
+  const score = measureSharpness(bitmap, bitmap.width, bitmap.height)
   bitmap.close()
   return score
 }
@@ -175,27 +234,29 @@ const getChromeFaviconUrl = (pageUrl) => chrome.runtime.getURL(`_favicon/?pageUr
 // ---------- 各个来源 ----------
 // 每个来源返回 { src, score }，score 为真实清晰度（像素）；没有可用图标时返回 null
 
+const probeRemoteIcon = async (src, signal, isPlaceholder) => {
+  const response = await fetchIcon(src, signal)
+  if (!response || response === 'blocked' || isPlaceholder?.(response.headers)) return null
+  const score = await measureResponse(response)
+  return score > 0 ? { src, score } : null
+}
+
 // 网站自己的图标跨域无法读取像素，只能按标称尺寸计分；这类图标很少是放大来的
-const fromAppleTouchIcon = async (url, host) => {
+const fromAppleTouchIcon = async (url, host, signal) => {
   const src = `${new URL(url).protocol}//${host}/apple-touch-icon.png`
-  const img = await loadImage(src)
+  const img = await loadImage(src, signal)
   return img && img.naturalWidth >= 48 ? { src, score: img.naturalWidth } : null
 }
 
 // 占位图是 100px 的灰底字母 SVG，只能靠 404 识别，请求受限时跳过
-const fromFaviconExtractor = async (url, host) => {
-  const src = `https://www.faviconextractor.com/favicon/${host}`
-  const response = await fetchIcon(src)
-  if (!response || response === 'blocked') return null
-  return { src, score: await measureResponse(response) }
-}
+const fromFaviconExtractor = (url, host, signal) => probeRemoteIcon(remoteIconSources.extractor.getUrl(host), signal)
 
 // 占位图是 16px 地球图标；请求受限时退回按图片尺寸判断，并按低分计，避免压过量得到的结果
-const fromGoogle = async (url, host) => {
-  const src = `https://www.google.com/s2/favicons?domain=${host}&sz=128`
-  const response = await fetchIcon(src)
+const fromGoogle = async (url, host, signal) => {
+  const src = remoteIconSources.google.getUrl(host)
+  const response = await fetchIcon(src, signal)
   if (response === 'blocked') {
-    const img = await loadImage(src)
+    const img = await loadImage(src, signal)
     return img && img.naturalWidth > 16 ? { src, score: Math.min(img.naturalWidth, 32) } : null
   }
   if (!response) return null
@@ -203,15 +264,24 @@ const fromGoogle = async (url, host) => {
 }
 
 // 允许跨域读取，响应头 X-Icon-Fallback 为 true 时是生成的占位图
-const fromIconHorse = async (url, host) => {
-  const src = `https://icon.horse/icon/${host}`
-  const response = await fetchIcon(src)
-  if (!response || response === 'blocked' || response.headers.get('x-icon-fallback') === 'true') return null
-  return { src, score: await measureResponse(response) }
-}
+const fromIconHorse = (url, host, signal) => probeRemoteIcon(
+  remoteIconSources.horse.getUrl(host),
+  signal,
+  (headers) => headers.get('x-icon-fallback') === 'true',
+)
+
+// 缺图时要求 Favicon.im 返回 404，也检查占位图响应头
+const fromFaviconIm = (url, host, signal) => probeRemoteIcon(
+  remoteIconSources.faviconIm.getUrl(host),
+  signal,
+  (headers) => headers.get('x-favicon-source') === 'default',
+)
+
+// 省略 size 参数以获取 favicondl 的原图，避免服务端放大小图
+const fromFaviconDl = (url, host, signal) => probeRemoteIcon(remoteIconSources.favicondl.getUrl(host), signal)
 
 const fromBrowser = async (url) => {
-  if (isFirefox) return null
+  if (requiresOnlineIconConsent) return null
   if (isEdge) {
     const src = `chrome-search://ntpicon/?size=48@2.000000x&url=${encodeURIComponent(url)}`
     const img = await loadImage(src)
@@ -221,11 +291,19 @@ const fromBrowser = async (url) => {
   const src = getChromeFaviconUrl(url)
   const [img, placeholder] = await Promise.all([loadImage(src), getBrowserPlaceholderFingerprint()])
   if (!img || imageFingerprint(img) === placeholder) return null
-  return { src, score: measureSharpness(img, img.naturalWidth) }
+  return { src, score: measureSharpness(img, img.naturalWidth, img.naturalHeight) }
 }
 
 // 数组顺序也是清晰度相同时的优先顺序：网站自己的图标最可信
-const SOURCES = [fromAppleTouchIcon, fromIconHorse, fromFaviconExtractor, fromGoogle, fromBrowser]
+const SOURCES = [
+  fromAppleTouchIcon,
+  fromIconHorse,
+  fromFaviconExtractor,
+  fromGoogle,
+  fromBrowser,
+  fromFaviconIm,
+  fromFaviconDl,
+]
 
 // 选出清晰度最高的候选；清晰度相同时取排在前面的来源
 export const pickBestIcon = (candidates) => candidates.reduce(
@@ -249,8 +327,10 @@ const runNext = () => {
   })
 }
 
-const probe = async (url, name, host, sources) => {
-  const candidates = await Promise.all(sources.map((source) => source(url, host).catch(() => null)))
+const probe = async (url, name, host, sources, signal) => {
+  if (signal?.aborted) return ''
+  const candidates = await Promise.all(sources.map((source) => source(url, host, signal).catch(() => null)))
+  if (signal?.aborted) return ''
   const best = pickBestIcon(candidates)
   if (best) {
     saveEntry(host, { url: best.src, at: Date.now(), fallback: false, v: RESULT_VERSION })
@@ -264,15 +344,19 @@ const probe = async (url, name, host, sources) => {
 // 探测某个网站的自动图标；同一域名同时只探测一次，已有结果时直接返回
 // sources 仅供测试替换
 export const resolveAutoIcon = (url, name = '', sources = SOURCES) => {
+  const signal = onlineIconConsent.signal()
   const host = getHostname(url)
-  if (!host) return Promise.resolve('')
+  if (!host || signal?.aborted) return Promise.resolve('')
   if (!needsResolve(host)) return Promise.resolve(getEntries()[host].url)
-  if (pending.has(host)) return pending.get(host)
+  const existing = pending.get(host)
+  if (existing && existing.signal === signal) return existing.task
 
   const task = new Promise((resolve) => {
-    queue.push(() => probe(url, name, host, sources).then(resolve))
+    queue.push(() => probe(url, name, host, sources, signal).then(resolve))
     runNext()
-  }).finally(() => pending.delete(host))
-  pending.set(host, task)
+  }).finally(() => {
+    if (pending.get(host)?.task === task) pending.delete(host)
+  })
+  pending.set(host, { signal, task })
   return task
 }

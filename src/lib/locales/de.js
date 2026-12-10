@@ -1,5 +1,10 @@
 export default {
   appName: 'Youran Tab',
+  onlineIcons: {
+    label: 'Online-Website-Symbole',
+    description: 'Bei aktivierter Einstellung fragt die Erweiterung Symbole bei Websites und Symboldiensten ab. Die Dienste erhalten die Domains der Websites. Bei deaktivierter Einstellung werden lokale Symbole, zwischengespeicherte Symbole oder Anfangsbuchstaben verwendet.',
+    error: 'Die Berechtigung konnte nicht aktualisiert werden. Versuchen Sie es erneut oder prüfen Sie die Berechtigungen in der Add-ons-Verwaltung von Firefox.',
+  },
   onboarding: {
     searchTitle: 'Suchen oder fragen',
     searchDescription: 'Suche hier im Web. Über das Symbol links wählst du eine Suchmaschine oder einen KI-Assistenten aus.',

@@ -1,5 +1,10 @@
 export default {
   appName: 'Youran Tab',
+  onlineIcons: {
+    label: 'Iconos de sitios en línea',
+    description: 'Al activar esta opción, la extensión solicita iconos a los sitios web y a los servicios de iconos. Estos servicios reciben los dominios de los sitios. Al desactivarla, se usan iconos locales, iconos en caché o iniciales.',
+    error: 'No se pudo actualizar el permiso. Vuelve a intentarlo o consulta el administrador de complementos de Firefox.',
+  },
   onboarding: {
     searchTitle: 'Busca o pregunta',
     searchDescription: 'Busca en la web desde aquí. Usa el icono de la izquierda para cambiar de buscador o elegir un asistente de IA.',

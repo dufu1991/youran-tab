@@ -1,14 +1,16 @@
 <script>
   // 设置面板里的开关：整行可点，切换时把新值交给 onchange
-  let { label = '', checked = false, class: className = '', onchange } = $props()
+  let { label = '', checked = false, disabled = false, descriptionId, class: className = '', onchange } = $props()
 </script>
 
 <button
   type="button"
-  class="flex w-full min-h-6 items-center justify-between gap-2 cursor-pointer text-left {className}"
+  class="flex w-full min-h-6 items-center justify-between gap-2 cursor-pointer text-left disabled:cursor-not-allowed disabled:opacity-50 {className}"
+  {disabled}
   onclick={() => onchange?.(!checked)}
   role="switch"
   aria-checked={checked}
+  aria-describedby={descriptionId}
 >
   <span>{label}</span>
   <span

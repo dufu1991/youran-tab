@@ -12,7 +12,9 @@
     "https://www.google.com/s2/favicons*",
     "https://*.gstatic.com/*",
     "https://www.faviconextractor.com/*",
-    "https://icon.horse/*"
+    "https://icon.horse/*",
+    "https://a.favicon.im/*",
+    "https://favicondl.com/*"
   ],
   "background": {
     "scripts": [
@@ -26,6 +28,9 @@
       "data_collection_permissions": {
         "required": [
           "none"
+        ],
+        "optional": [
+          "browsingActivity"
         ]
       }
     }

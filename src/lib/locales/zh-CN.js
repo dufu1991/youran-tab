@@ -1,5 +1,10 @@
 export default {
   appName: '悠然标签页',
+  onlineIcons: {
+    label: '在线网站图标',
+    description: '开启后，扩展会向网站和图标服务请求图标，图标服务会收到网站域名。关闭后，扩展会使用本地图标、缓存图标或首字母图标。',
+    error: '无法更新权限。请重试，或在 Firefox 的附加组件管理器中检查权限。',
+  },
   onboarding: {
     searchTitle: '搜索与提问',
     searchDescription: '在这里搜索网页，或点左侧图标切换搜索引擎和提问服务。',

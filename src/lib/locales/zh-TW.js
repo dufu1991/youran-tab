@@ -1,5 +1,10 @@
 export default {
   appName: '悠然標籤頁',
+  onlineIcons: {
+    label: '線上網站圖示',
+    description: '開啟後，擴充功能會向網站和圖示服務請求圖示，圖示服務會收到網站網域名稱。關閉後，擴充功能會使用本機圖示、快取圖示或首字母圖示。',
+    error: '無法更新權限。請重試，或在 Firefox 的附加元件管理員中檢查權限。',
+  },
   onboarding: {
     searchTitle: '搜尋與提問',
     searchDescription: '在這裡搜尋網頁，或點選左側圖示切換搜尋引擎和提問服務。',

@@ -1,5 +1,10 @@
 export default {
   appName: 'Youran Tab',
+  onlineIcons: {
+    label: 'Online site icons',
+    description: 'When enabled, the extension requests icons from websites and icon services. Icon services receive the site domains. When off, the extension uses local or cached icons, or initials.',
+    error: 'Could not update the permission. Try again or check the Firefox Add-ons Manager.',
+  },
   onboarding: {
     searchTitle: 'Search or ask',
     searchDescription: 'Search the web here. Use the icon on the left to switch search engines or choose an AI assistant.',

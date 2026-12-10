@@ -1,5 +1,10 @@
 export default {
   appName: 'Youran Tab',
+  onlineIcons: {
+    label: 'Icônes de sites en ligne',
+    description: 'Lorsque cette option est activée, l’extension demande les icônes aux sites et aux services d’icônes. Ces services reçoivent les noms de domaine des sites. Lorsque l’option est désactivée, l’extension affiche des icônes locales, des icônes en cache ou les initiales.',
+    error: 'Impossible de mettre à jour l’autorisation. Réessayez ou vérifiez les autorisations dans le gestionnaire de modules de Firefox.',
+  },
   onboarding: {
     searchTitle: 'Rechercher ou poser une question',
     searchDescription: 'Lancez une recherche ici. Utilisez l’icône à gauche pour changer de moteur de recherche ou choisir un assistant IA.',

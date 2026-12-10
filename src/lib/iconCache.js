@@ -1,4 +1,5 @@
 import { clearAutoIcons } from './autoIcon.js'
+import { onlineIconConsent } from './onlineIconConsent.js'
 
 const DB_NAME = 'newtab_icons'
 const STORE_NAME = 'icons'
@@ -53,16 +54,12 @@ export const getCachedIconUrl = (url) => {
  */
 export const fetchAndCacheIcon = async (url) => {
   if (memCache.has(url)) return memCache.get(url)
-  let res
-  try {
-    res = await fetch(url)
-  } catch {
-    // CORS 或网络错误，静默跳过缓存，图片仍可通过 <img> 正常显示
-    return null
-  }
-  if (!res.ok) return null
-  const blob = await res.blob()
-  if (!blob.size || blob.size < 50) return null // 跳过空白占位图
+  const signal = onlineIconConsent.signal()
+  if (signal?.aborted) return null
+  // CORS 或网络错误时跳过缓存，图片仍可通过 <img> 正常显示。
+  const response = await fetch(url, { signal }).catch(() => null)
+  const blob = response?.ok ? await response.blob().catch(() => null) : null
+  if (!blob || blob.size < 50 || signal?.aborted) return null
   const objectUrl = URL.createObjectURL(blob)
   memCache.set(url, objectUrl)
   await saveToDB(url, { blob })

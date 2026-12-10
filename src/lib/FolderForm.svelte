@@ -2,7 +2,8 @@
   import { onMount, tick, untrack } from 'svelte'
   import { t } from './i18n.js'
   import { queryCurrentWindowTabs } from './browserTabs.js'
-  import { resolveSiteIcon, getFaviconFallback, handleIconLoad } from './favicon.js'
+  import { resolveIconUrl, resolveSiteIcon, handleIconError, handleIconLoad } from './favicon.js'
+  import { onlineIconConsent } from './onlineIconConsent.js'
   import FolderGlyph from './FolderGlyph.svelte'
   import Tabs from './Tabs.svelte'
   import {
@@ -304,24 +305,26 @@
 {/snippet}
 
 {#snippet tabIcon(favIconUrl)}
-  {#if favIconUrl}
-    <img src={favIconUrl} alt="" class="size-4 shrink-0 rounded-sm object-contain" />
+  {@const src = resolveIconUrl(favIconUrl, $onlineIconConsent)}
+  {#if src}
+    <img {src} alt="" class="size-4 shrink-0 rounded-sm object-contain" />
   {:else}
     <span class="size-4 shrink-0 rounded-sm not-dark:bg-neutral-200 dark:bg-neutral-700"></span>
   {/if}
 {/snippet}
 
 {#snippet siteIcon(site, favIconUrl)}
-  {#if favIconUrl}
-    <img src={favIconUrl} alt="" class="size-4 shrink-0 rounded-sm object-contain" />
+  {@const src = resolveIconUrl(favIconUrl, $onlineIconConsent)}
+  {#if src}
+    <img {src} alt="" class="size-4 shrink-0 rounded-sm object-contain" />
   {:else}
     <img
-      src={resolveSiteIcon(site, dark)}
+      src={resolveSiteIcon(site, dark, $onlineIconConsent)}
       alt=""
       class="size-4 shrink-0 object-contain"
       style="border-radius: {site.iconRadius ?? 4}%"
       onload={(event) => handleIconLoad(event, site)}
-      onerror={(event) => { if (site.iconSource !== 'custom') event.currentTarget.src = getFaviconFallback(site.url) }}
+      onerror={(event) => handleIconError(event, site)}
     />
   {/if}
 {/snippet}

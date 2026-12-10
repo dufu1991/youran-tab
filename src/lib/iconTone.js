@@ -2,6 +2,8 @@
 // 只针对大面积透明的线条类图标（例如黑色的 OpenAI、GitHub 标志在暗色底板上），
 // 满色方块图标（例如微信、Kimi）自带底色，始终按原样显示
 
+import { onlineIconConsent } from './onlineIconConsent.js'
+
 const SAMPLE_SIZE = 32
 // 透明像素超过这个比例才算线条类图标
 const TRANSPARENT_RATIO = 0.25
@@ -55,14 +57,14 @@ const getSampleContext = () => {
 }
 
 // 跨域图片直接绘制会污染画布、无法读取像素，改为请求图片数据后再解码（需要主机权限或对方允许跨域）
-const loadPixelsSource = async (src) => {
+const loadPixelsSource = async (src, signal) => {
   if (isReadable(src)) {
     const img = await loadImage(src)
     return img ? { source: img, cleanup: null } : null
   }
-  const response = await fetch(src).catch(() => null)
-  if (!response?.ok) return null
-  const blob = await response.blob()
+  const response = await fetch(src, { signal }).catch(() => null)
+  const blob = response?.ok ? await response.blob().catch(() => null) : null
+  if (!blob || signal?.aborted) return null
   if (blob.type.includes('svg')) {
     const objectUrl = URL.createObjectURL(blob)
     const img = await loadImage(objectUrl)
@@ -76,8 +78,8 @@ const loadPixelsSource = async (src) => {
   return bitmap ? { source: bitmap, cleanup: () => bitmap.close() } : null
 }
 
-const analyze = async (src) => {
-  const loaded = await loadPixelsSource(src)
+const analyze = async (src, signal) => {
+  const loaded = await loadPixelsSource(src, signal)
   if (!loaded) return 'normal'
   try {
     const context = getSampleContext()
@@ -92,6 +94,14 @@ const analyze = async (src) => {
 // 同一地址只分析一次；无法读取像素时视为 'normal'，按原样显示
 export const getIconTone = (src) => {
   if (!src) return Promise.resolve('normal')
-  if (!cache.has(src)) cache.set(src, analyze(src))
+  const signal = isReadable(src) ? undefined : onlineIconConsent.signal()
+  if (signal?.aborted) return Promise.resolve('normal')
+  if (!cache.has(src)) {
+    const task = analyze(src, signal).then((tone) => {
+      if (signal?.aborted) cache.delete(src)
+      return tone
+    })
+    cache.set(src, task)
+  }
   return cache.get(src)
 }

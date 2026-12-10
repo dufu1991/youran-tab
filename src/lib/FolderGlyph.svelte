@@ -1,6 +1,7 @@
 <script>
   import { getFolderBackground, getFolderForeground, getFolderIconScale, getFolderIconType, getFolderRadius, getFolderShowBackground, getFolderStackSites, getFolderGridCells } from './folders.js'
-  import { resolveSiteIcon, getFaviconFallback, handleIconLoad } from './favicon.js'
+  import { resolveIconUrl, resolveSiteIcon, handleIconError, handleIconLoad } from './favicon.js'
+  import { onlineIconConsent } from './onlineIconConsent.js'
   import { isDark } from './stores.js'
   import { getIconTone } from './iconTone.js'
 
@@ -64,6 +65,7 @@
   let fgColor = $derived(getFolderForeground(folder))
   let scale = $derived(getFolderIconScale(folder))
   let iconType = $derived(getFolderIconType(folder))
+  let customSrc = $derived(resolveIconUrl(folder?.folderCustomIcon, $onlineIconConsent))
   // 堆叠模式：文件夹为空时回退为默认图标
   let stackSites = $derived(iconType === 'stack' ? getFolderStackSites(folder) : [])
   // 宫格模式：同样在文件夹为空时回退为默认图标
@@ -123,11 +125,11 @@
             class:folder-grid-icon-single={gridCells.sites.length === 1}
             class:folder-icon-backing-light={backingFor(site) === 'light'}
             class:folder-icon-backing-dark={backingFor(site) === 'dark'}
-            src={resolveSiteIcon(site, $isDark)}
+            src={resolveSiteIcon(site, $isDark, $onlineIconConsent)}
             alt=""
             draggable="false"
             onload={(event) => handleSiteIconLoad(event, site)}
-            onerror={(event) => { if (site.iconSource !== 'custom') event.currentTarget.src = getFaviconFallback(site.url) }}
+            onerror={(event) => handleIconError(event, site)}
             style="border-radius: {site.iconRadius ?? 4}%;"
           />
         {/each}
@@ -144,18 +146,18 @@
           <img
             class:folder-icon-backing-light={backingFor(tile.site) === 'light'}
             class:folder-icon-backing-dark={backingFor(tile.site) === 'dark'}
-            src={resolveSiteIcon(tile.site, $isDark)}
+            src={resolveSiteIcon(tile.site, $isDark, $onlineIconConsent)}
             alt=""
             draggable="false"
             onload={(event) => handleSiteIconLoad(event, tile.site)}
-            onerror={(event) => { if (tile.site.iconSource !== 'custom') event.currentTarget.src = getFaviconFallback(tile.site.url) }}
+            onerror={(event) => handleIconError(event, tile.site)}
             style="border-radius: {tile.site.iconRadius ?? 4}%;"
           />
         </span>
       {/each}
-    {:else if (iconType === 'custom' || iconType === 'svg') && folder?.folderCustomIcon}
+    {:else if (iconType === 'custom' || iconType === 'svg') && customSrc}
       <img
-        src={folder.folderCustomIcon}
+        src={customSrc}
         alt=""
         style="width: {iconSize}px; height: {iconSize}px; border-radius: {iconRadius}%; object-fit: cover;"
       />

@@ -3,9 +3,11 @@
   import { untrack } from 'svelte'
   import { t } from './i18n.js'
   import { queryCurrentWindowTabs } from './browserTabs.js'
-  import { iconSources, pickableSourceKeys, getFaviconBySource } from './favicon.js'
-  import { resolveAutoIcon } from './autoIcon.js'
+  import { iconSources, pickableSourceKeys, getFaviconBySource, resolveIconUrl } from './favicon.js'
+  import { createLetterIcon, getHostname, resolveAutoIcon } from './autoIcon.js'
+  import { onlineIconConsent, requiresOnlineIconConsent } from './onlineIconConsent.js'
   import FolderForm from './FolderForm.svelte'
+  import OnlineIconSetting from './settings/OnlineIconSetting.svelte'
   import Tabs from './Tabs.svelte'
   import { isFolderItem } from './folders.js'
 
@@ -60,12 +62,15 @@
   let canSaveSite = $derived(hasUrl && name.trim().length > 0)
   // 「自动」预览显示真正会用到的图标：输入停顿后按顺序探测，避免显示浏览器的默认地球图标
   let autoPreview = $state('')
+  let letterPreview = $derived(createLetterIcon(name, getHostname(fullUrl)))
+  let customPreview = $derived(resolveIconUrl(customIcon, $onlineIconConsent))
+  let customDarkPreview = $derived(resolveIconUrl(customIconDark, $onlineIconConsent))
 
   $effect(() => {
     const target = fullUrl
     const siteName = untrack(() => name)
     autoPreview = ''
-    if (!hasUrl || !/^https?:\/\/[^/]+\.[^/]+/.test(target)) return
+    if (!$onlineIconConsent || !hasUrl || !/^https?:\/\/[^/]+\.[^/]+/.test(target)) return
     let active = true
     const timer = setTimeout(() => {
       resolveAutoIcon(target, siteName).then((resolved) => {
@@ -340,16 +345,23 @@
                 <span class="mb-1.5 block {labelClass}">{$t('site.icon')}</span>
 
                 {#if hasUrl}
+                  {#if requiresOnlineIconConsent && !$onlineIconConsent}
+                    <div class="mb-2 rounded-lg p-2 not-dark:bg-neutral-50 dark:bg-neutral-700/50">
+                      <OnlineIconSetting />
+                    </div>
+                  {/if}
                   <div class="mb-2 flex flex-wrap gap-2">
                     {#each pickableSourceKeys as key}
+                      {@const src = resolveIconUrl((key === 'auto' && autoPreview) || getFaviconBySource(fullUrl, key), $onlineIconConsent)}
                       <button
                         type="button"
-                        class="{iconOptionClass(activeSource === key)}"
+                        class="{iconOptionClass(activeSource === key)} disabled:cursor-not-allowed disabled:opacity-50"
+                        disabled={!$onlineIconConsent && key !== 'auto'}
                         aria-pressed={activeSource === key}
                         onclick={() => selectSource(key)}
                       >
                         <img
-                          src={key === 'auto' ? (autoPreview || getFaviconBySource(fullUrl, key)) : getFaviconBySource(fullUrl, key)}
+                          src={src || (!$onlineIconConsent ? letterPreview : undefined)}
                           alt=""
                           class="size-9 object-contain"
                           style="border-radius: {iconRadius}%"
@@ -366,8 +378,8 @@
                       aria-pressed={iconSource === 'custom'}
                       onclick={() => { iconSource = 'custom' }}
                     >
-                      {#if customIcon}
-                        <img src={customIcon} alt="" class="size-9 object-contain" style="border-radius: {iconRadius}%" />
+                      {#if customPreview}
+                        <img src={customPreview} alt="" class="size-9 object-contain" style="border-radius: {iconRadius}%" />
                       {:else}
                         <span class="flex size-9 items-center justify-center not-dark:text-neutral-400 dark:text-neutral-500" aria-hidden="true">
                           <svg class="size-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
@@ -383,8 +395,8 @@
                 {#if iconSource === 'custom'}
                   <div class="space-y-2 rounded-lg p-2 not-dark:bg-neutral-50 dark:bg-neutral-700/50">
                     <div class="flex items-center gap-2">
-                      {#if customIcon}
-                        <img src={customIcon} alt="" class="size-7 shrink-0 rounded object-contain" />
+                      {#if customPreview}
+                        <img src={customPreview} alt="" class="size-7 shrink-0 rounded object-contain" />
                       {/if}
                       <div class="min-w-0 flex-1">
                         <span class="text-xs not-dark:text-neutral-500 dark:text-neutral-400">{$t('site.iconLight')}</span>
@@ -404,8 +416,8 @@
 
                     {#if separateDark}
                       <div class="flex items-center gap-2">
-                        {#if customIconDark}
-                          <img src={customIconDark} alt="" class="size-7 shrink-0 rounded object-contain" />
+                        {#if customDarkPreview}
+                          <img src={customDarkPreview} alt="" class="size-7 shrink-0 rounded object-contain" />
                         {/if}
                         <div class="min-w-0 flex-1">
                           <span class="text-xs not-dark:text-neutral-500 dark:text-neutral-400">{$t('site.iconDark')}</span>
@@ -501,6 +513,7 @@
 
                         <div class="ml-6 mt-1 overflow-hidden rounded-lg border not-dark:border-neutral-200 not-dark:bg-white/70 dark:border-neutral-700 dark:bg-neutral-900/20">
                           {#each entry.tabs as tab}
+                            {@const tabIcon = resolveIconUrl(tab.favIconUrl, $onlineIconConsent)}
                             <label
                               class="w-full flex items-center gap-2.5 px-3 py-1.5 text-left transition-colors cursor-pointer {selectedBrowserTabIds.includes(tab.id)
                                 ? 'not-dark:bg-neutral-50 dark:bg-neutral-700/70'
@@ -512,8 +525,8 @@
                                 onchange={() => toggleBrowserTabSelection(tab)}
                                 class="rounded accent-white shrink-0"
                               />
-                              {#if tab.favIconUrl}
-                                <img src={tab.favIconUrl} alt="" class="w-4 h-4 rounded-sm shrink-0" />
+                              {#if tabIcon}
+                                <img src={tabIcon} alt="" class="w-4 h-4 rounded-sm shrink-0" />
                               {:else}
                                 <span class="w-4 h-4 rounded-sm shrink-0 not-dark:bg-neutral-200 dark:bg-neutral-700"></span>
                               {/if}
@@ -525,6 +538,7 @@
                         </div>
                       </div>
                     {:else}
+                      {@const tabIcon = resolveIconUrl(entry.favIconUrl, $onlineIconConsent)}
                       <label
                         class="w-full flex items-center gap-2.5 px-3 py-1.5 text-left transition-colors cursor-pointer {selectedBrowserTabIds.includes(entry.id)
                           ? 'not-dark:bg-white dark:bg-neutral-700/70'
@@ -536,8 +550,8 @@
                           onchange={() => toggleBrowserTabSelection(entry)}
                           class="rounded accent-white shrink-0"
                         />
-                        {#if entry.favIconUrl}
-                          <img src={entry.favIconUrl} alt="" class="w-4 h-4 rounded-sm shrink-0" />
+                        {#if tabIcon}
+                          <img src={tabIcon} alt="" class="w-4 h-4 rounded-sm shrink-0" />
                         {:else}
                           <span class="w-4 h-4 rounded-sm shrink-0 not-dark:bg-neutral-200 dark:bg-neutral-700"></span>
                         {/if}
