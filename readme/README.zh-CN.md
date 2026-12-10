@@ -7,9 +7,11 @@
 <p align="center">
   一款开源、高度可定制的浏览器新标签页扩展，适用于 Chrome、Edge、Firefox，以及 360、QQ、搜狗等国产浏览器。
   <br />
-  所有数据均存储在本地，无需登录，也不会收集任何信息。
+  扩展无需登录即可使用，站点列表和设置保存在当前浏览器。
+  在线获取图标、搜索网页或使用 AI 提问时，会连接对应的第三方服务。
   <br /><br />
-  <a href="https://youran-tab.du-fu.com/">官网</a>
+  <a href="https://youran-tab.du-fu.com/">官网</a> ·
+  <a href="../CHANGELOG.md">更新日志</a>
   <br /><br />
   <a href="../README.md">English</a> ·
   <a href="./README.zh-CN.md">简体中文</a> ·
@@ -29,12 +31,19 @@
 [![Edge Add-ons](https://custom-icon-badges.demolab.com/badge/dynamic/json?style=for-the-badge&logo=edge-white&logoColor=white&label=Edge&query=%24.version&url=https%3A%2F%2Fmicrosoftedge.microsoft.com%2Faddons%2Fgetproductdetailsbycrxid%2Fbijgffabnhpieoedkhlfbijmgollbpbf&color=0078D7)](https://microsoftedge.microsoft.com/addons/detail/%E6%82%A0%E7%84%B6%E6%A0%87%E7%AD%BE%E9%A1%B5/bijgffabnhpieoedkhlfbijmgollbpbf)
 [![Firefox Add-ons](https://img.shields.io/amo/v/%E6%82%A0%E7%84%B6%E6%A0%87%E7%AD%BE%E9%A1%B5?style=for-the-badge&logo=firefoxbrowser&logoColor=white&label=Firefox)](https://addons.mozilla.org/firefox/addon/%E6%82%A0%E7%84%B6%E6%A0%87%E7%AD%BE%E9%A1%B5/)
 
+### 手动安装
+
+- 在 **Chrome 和 Edge** 中，解压对应的 `youran-tab-chrome-{version}.zip` 或 `youran-tab-edge-{version}.zip`。打开 `chrome://extensions` 或 `edge://extensions`，开启「开发者模式」。在 Chrome 中点击「加载未打包的扩展程序」，或在 Edge 中点击「加载解压缩的扩展」，再选择直接包含 `manifest.json` 的文件夹。
+- 在 **Firefox** 中，打开 `about:addons`，通过齿轮菜单选择「从文件安装附加组件」，再选择 `youran-tab-firefox-{version}-signed.xpi`。Mozilla 公开签名包后会将其同步到对应的 GitHub 发布附件。如果最新版本还没有签名包，可查看较早的版本。
+
+[从 GitHub 发布页下载安装包](https://github.com/dufu1991/youran-tab/releases) · [手动安装指南](https://youran-tab.du-fu.com/#guide/manual-install)
+
 ## 主题
 
 | 主题 | 说明 |
 |------|------|
+| 便当 | 新用户的默认主题，支持固定或自适应卡片网格，常用站点会根据点击次数放大 |
 | 经典 | 传统网格布局，可调节列数、间距、圆角、透明度与图标大小 |
-| 便当 | 卡片式布局，支持固定或自适应网格，自动统计点击次数并根据使用频率放大 |
 | 终端 | 完整命令行交互，提供 9 种配色、4 种光标样式和自定义提示符 |
 | 极简 | 去除一切多余元素，只保留站点 |
 | 玻璃 | 毛玻璃药丸卡片，采用横向列表布局，列数可调 |
@@ -44,11 +53,15 @@
 
 ## 功能
 
-- 搜索框内置主流搜索引擎与 AI 提问服务，可按需启用、设置默认项，也可在搜索框前方临时切换
-- 多种背景模式：纯色、渐变、图片和随机，亮色与暗色模式可独立配置
-- 支持暗色模式，可自动跟随系统或手动切换
-- 提供 3 种在线图标源，支持自定义上传，并可为暗色模式单独设置图标
-- 支持以 JSON 格式导入和导出站点配置，方便迁移
+- 在同一个搜索框搜索网页、向 AI 提问，或按名称、域名和文件夹名称查找已收藏的网站。可设置默认搜索引擎或 AI 服务，也可在当前标签页临时切换。
+- 通过网页右键菜单收藏站点，并用文件夹整理。在支持标签页分组的浏览器中，可将打开的分组保存为文件夹，再一键按分组打开。
+- 在编辑模式中拖动站点排序或移入文件夹，删除网站或文件夹后可以撤销。
+- 在编辑模式中点击「去重」，可合并同一列表内名称和网址均相同的网站，并保留最高点击次数。同级同名文件夹会合并内容。
+- 支持纯色、渐变、图片、动态和随机背景，亮色与暗色模式可分别配置。可跟随系统外观，也可手动切换。
+- 可自动挑选图标，也可从 5 个在线来源中手动选择，包括 Favicon.im 和 favicondl。支持上传自定义图标，并为暗色模式单独设置图标。
+- Firefox 版默认关闭在线网站图标，可在设置或图标选择器中授权。关闭权限时会使用内置图标、缓存图标或首字母图标。
+- 站点和设置可分别或一起导入和导出为 JSON。导入时按同样的规则合并站点和文件夹，备份中的设置项会覆盖当前对应的设置。
+- 首次打开新标签页时会显示新手导览。在默认的便当主题中，将鼠标移到右下角，或按 Tab 键聚焦设置按钮，即可显示该按钮。
 
 ## 多语言
 
@@ -58,9 +71,9 @@
 
 ## 技术栈
 
-- [Svelte](https://svelte.dev/) — UI 框架
-- [Vite](https://vite.dev/) — 构建工具
-- [Tailwind CSS](https://tailwindcss.com/) — CSS 框架
+- [Svelte 5](https://svelte.dev/) — UI 框架
+- [Vite 8](https://vite.dev/) — 构建工具
+- [Tailwind CSS v4](https://tailwindcss.com/) — CSS 框架
 - [Bun](https://bun.sh/) — 包管理器与运行时
 
 ## 开发
@@ -72,13 +85,19 @@ bun install
 # 启动开发服务器
 bun run dev
 
-# 构建 Chrome / Edge 版本
+# 运行测试
+bun test
+
+# 构建 Chrome 版本，输出到 dist/
 bun run build
 
-# 构建 Firefox 版本
+# 构建 Edge 版本，输出到 dist-edge/
+bun run build:edge
+
+# 构建 Firefox 版本，输出到 dist-firefox/
 bun run build:firefox
 
-# 打包全部平台
+# 构建并打包全部平台，输出到 release/
 bun run release
 ```
 
@@ -88,7 +107,7 @@ bun run release
 |--------|----------|
 | Chrome | [Chrome 应用商店](https://chromewebstore.google.com/detail/%E6%82%A0%E7%84%B6%E6%A0%87%E7%AD%BE%E9%A1%B5/aghmmgdpejlegikblfffnefbkehjdgel) |
 | Edge | [Edge 插件市场](https://microsoftedge.microsoft.com/addons/detail/%E6%82%A0%E7%84%B6%E6%A0%87%E7%AD%BE%E9%A1%B5/bijgffabnhpieoedkhlfbijmgollbpbf) |
-| Firefox | [Firefox 附加组件](https://addons.mozilla.org/firefox/addon/%E6%82%A0%E7%84%B6%E6%A0%87%E7%AD%BE%E9%A1%B5/) |
+| Firefox 140 及以上 | [Firefox 附加组件](https://addons.mozilla.org/firefox/addon/%E6%82%A0%E7%84%B6%E6%A0%87%E7%AD%BE%E9%A1%B5/) |
 | 360、QQ、搜狗、猎豹等 | 通过 [Edge 插件市场](https://microsoftedge.microsoft.com/addons/detail/%E6%82%A0%E7%84%B6%E6%A0%87%E7%AD%BE%E9%A1%B5/bijgffabnhpieoedkhlfbijmgollbpbf) 安装，完全兼容 |
 
 ## 许可证

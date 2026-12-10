@@ -7,9 +7,11 @@
 <p align="center">
   An open-source, highly customizable new tab extension for Chrome, Edge, Firefox, and browsers such as 360, QQ Browser, and Sogou Browser.
   <br />
-  All data is stored locally. No account is required, and no information is collected.
+  Use the extension without signing in. Your saved sites and settings stay in your browser.
+  Online icon lookups, web searches, and AI queries connect to the corresponding third-party services.
   <br /><br />
-  <a href="https://youran-tab.du-fu.com/">Official Website</a>
+  <a href="https://youran-tab.du-fu.com/">Official Website</a> ·
+  <a href="./CHANGELOG.md">Changelog</a>
   <br /><br />
   <a href="./README.md">English</a> ·
   <a href="./readme/README.zh-CN.md">简体中文</a> ·
@@ -29,12 +31,19 @@
 [![Edge Add-ons](https://custom-icon-badges.demolab.com/badge/dynamic/json?style=for-the-badge&logo=edge-white&logoColor=white&label=Edge&query=%24.version&url=https%3A%2F%2Fmicrosoftedge.microsoft.com%2Faddons%2Fgetproductdetailsbycrxid%2Fbijgffabnhpieoedkhlfbijmgollbpbf&color=0078D7)](https://microsoftedge.microsoft.com/addons/detail/%E6%82%A0%E7%84%B6%E6%A0%87%E7%AD%BE%E9%A1%B5/bijgffabnhpieoedkhlfbijmgollbpbf)
 [![Firefox Add-ons](https://img.shields.io/amo/v/%E6%82%A0%E7%84%B6%E6%A0%87%E7%AD%BE%E9%A1%B5?style=for-the-badge&logo=firefoxbrowser&logoColor=white&label=Firefox)](https://addons.mozilla.org/firefox/addon/%E6%82%A0%E7%84%B6%E6%A0%87%E7%AD%BE%E9%A1%B5/)
 
+### Manual installation
+
+- For **Chrome and Edge**, extract the corresponding `youran-tab-chrome-{version}.zip` or `youran-tab-edge-{version}.zip`. Open `chrome://extensions` or `edge://extensions`, turn on Developer mode, and use **Load unpacked** to select the folder with `manifest.json` at its top level.
+- For **Firefox**, open `about:addons`, choose **Install Add-on From File** from the gear menu, and select `youran-tab-firefox-{version}-signed.xpi`. The signed XPI is added to the matching GitHub release after Mozilla publishes it. If the latest release has no signed XPI yet, check earlier releases.
+
+[Download packages from GitHub Releases](https://github.com/dufu1991/youran-tab/releases) · [Manual installation guide](https://youran-tab.du-fu.com/#guide/manual-install)
+
 ## Themes
 
 | Theme | Description |
 |-------|-------------|
+| Bento | The default theme for new users, with a fixed or responsive card grid that enlarges frequently opened sites |
 | Classic | A traditional grid layout with adjustable columns, spacing, corner radius, opacity, and icon size |
-| Bento | A card-based layout with fixed or responsive grids that tracks clicks and enlarges frequently used items |
 | Terminal | A complete command-line experience with 9 color schemes, 4 cursor styles, and a customizable prompt |
 | Minimal | Removes every unnecessary element and displays only your sites |
 | Glass | Frosted-glass pill cards in a horizontal list with an adjustable column count |
@@ -44,11 +53,15 @@
 
 ## Features
 
-- A search box with popular search engines and AI assistants. Enable the services you need, choose a default, or switch temporarily from the front of the search box
-- Multiple background modes: solid color, gradient, image, and random, with separate settings for light and dark modes
-- Dark mode that follows the system automatically or can be switched manually
-- 3 online icon sources, custom icon uploads, and separate icons for dark mode
-- Import and export site configurations in JSON format for easy migration
+- Search the web, ask an AI assistant, or find saved sites by name, domain, or folder name from the same search box. Set a default search engine or assistant and switch it for the current tab.
+- Save pages from the browser’s right-click menu and organize them in folders. In supported browsers, you can save an open tab group to a folder and reopen the folder as a tab group.
+- Drag sites to reorder them or move them into folders in Edit mode. You can undo site and folder deletions.
+- Use **Merge duplicates** in Edit mode to combine sites with the same name and URL in the same list, keeping the highest click count. Folders with the same name at the same level merge their contents.
+- Choose from solid colors, gradients, images, animated backgrounds, and random backgrounds, with separate settings for light and dark modes. Follow the system appearance or select a mode manually.
+- Let the extension pick an icon automatically or choose from 5 online providers, including Favicon.im and favicondl. Upload custom icons and set separate icons for dark mode.
+- Firefox keeps online site icons off by default. Enable them in Settings or from the icon picker. With permission off, the extension uses built-in icons, cached icons, or initials.
+- Import and export sites and settings in JSON, separately or together. Imports use the same merge rules for sites and folders and replace the settings included in the backup.
+- A short tour introduces the main controls the first time you open a new tab. In the Bento theme, move the pointer to the bottom-right corner or use the Tab key to focus the Settings button and reveal it.
 
 ## Languages
 
@@ -58,9 +71,9 @@ Supports 10 languages and automatically detects the browser language:
 
 ## Tech Stack
 
-- [Svelte](https://svelte.dev/) — UI framework
-- [Vite](https://vite.dev/) — Build tool
-- [Tailwind CSS](https://tailwindcss.com/) — CSS framework
+- [Svelte 5](https://svelte.dev/) — UI framework
+- [Vite 8](https://vite.dev/) — Build tool
+- [Tailwind CSS v4](https://tailwindcss.com/) — CSS framework
 - [Bun](https://bun.sh/) — Package manager and runtime
 
 ## Development
@@ -72,13 +85,19 @@ bun install
 # Start the development server
 bun run dev
 
-# Build for Chrome / Edge
+# Run tests
+bun test
+
+# Build for Chrome (dist/)
 bun run build
 
-# Build for Firefox
+# Build for Edge (dist-edge/)
+bun run build:edge
+
+# Build for Firefox (dist-firefox/)
 bun run build:firefox
 
-# Package all platforms
+# Build and package all targets in release/
 bun run release
 ```
 
@@ -88,7 +107,7 @@ bun run release
 |---------|--------------|
 | Chrome | [Chrome Web Store](https://chromewebstore.google.com/detail/%E6%82%A0%E7%84%B6%E6%A0%87%E7%AD%BE%E9%A1%B5/aghmmgdpejlegikblfffnefbkehjdgel) |
 | Edge | [Microsoft Edge Add-ons](https://microsoftedge.microsoft.com/addons/detail/%E6%82%A0%E7%84%B6%E6%A0%87%E7%AD%BE%E9%A1%B5/bijgffabnhpieoedkhlfbijmgollbpbf) |
-| Firefox | [Firefox Add-ons](https://addons.mozilla.org/firefox/addon/%E6%82%A0%E7%84%B6%E6%A0%87%E7%AD%BE%E9%A1%B5/) |
+| Firefox 140+ | [Firefox Add-ons](https://addons.mozilla.org/firefox/addon/%E6%82%A0%E7%84%B6%E6%A0%87%E7%AD%BE%E9%A1%B5/) |
 | 360, QQ Browser, Sogou Browser, Cheetah Browser, and others | Install from [Microsoft Edge Add-ons](https://microsoftedge.microsoft.com/addons/detail/%E6%82%A0%E7%84%B6%E6%A0%87%E7%AD%BE%E9%A1%B5/bijgffabnhpieoedkhlfbijmgollbpbf); fully compatible |
 
 ## License
