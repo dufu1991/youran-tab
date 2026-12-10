@@ -19,6 +19,9 @@ export default {
   color: { green: '绿色', amber: '琥珀', blue: '蓝色', cyan: '青色', purple: '紫色', pink: '粉色', red: '红色', orange: '橙色', mono: '黑白' },
   align: { top: '靠上', center: '居中', bottom: '靠下' },
   site: {
+    deduplicate: '去重',
+    deduplicateDone: '已合并重复项',
+    deduplicateEmpty: '未发现重复项',
     bentoEditModeHint: '编辑模式：悬停磁贴可编辑或删除，点击「＋」可添加网站或文件夹。',
     openInNewTab: '在新标签页中打开',
     moveTo: '移动到',

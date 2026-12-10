@@ -19,6 +19,9 @@ export default {
   color: { green: '초록', amber: '앰버', blue: '파랑', cyan: '청록', purple: '보라', pink: '분홍', red: '빨강', orange: '주황', mono: '흑백' },
   align: { top: '상단', center: '중앙', bottom: '하단' },
   site: {
+    deduplicate: '중복 정리',
+    deduplicateDone: '중복 항목을 합쳤어요',
+    deduplicateEmpty: '중복 항목이 없어요',
     bentoEditModeHint: '편집 모드 — 타일에 마우스를 올려 편집하거나 삭제하세요. +를 누르면 사이트나 폴더를 추가할 수 있어요.',
     folderCurrentTabsHint: '현재 열려 있는 탭을 이 폴더에 바로 추가할 수도 있습니다.',
     folderShowBackground: '배경 표시',

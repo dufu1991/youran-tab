@@ -4,6 +4,7 @@
   import SearchTargetPicker from '../SearchTargetPicker.svelte'
   import SiteSuggestions from '../SiteSuggestions.svelte'
   import { isFolderItem } from '../folders.js'
+  import EditModeToolbar from '../EditModeToolbar.svelte'
   import { createSiteDrag } from './siteDrag.svelte.js'
 
   let { sites = [], dark = false, align = 'center', onadd, onedit, ondelete, onopenfolder } = $props()
@@ -66,14 +67,7 @@
   bind:clientWidth={pageW} bind:clientHeight={pageH}>
 
   {#if $editMode}
-    <div class="fixed top-0 left-0 right-0 z-40 flex items-center justify-center gap-3 py-2
-      not-dark:bg-neutral-800/90 not-dark:text-white dark:bg-white/90 dark:text-black text-sm backdrop-blur-sm">
-      <span>✏️ {$t('settings.editModeHint')}</span>
-      <button
-        class="px-3 py-0.5 rounded text-xs transition-colors not-dark:bg-white/20 not-dark:hover:bg-white/30 dark:bg-black/15 dark:hover:bg-black/25"
-        onclick={() => editMode.set(false)}
-      >{$t('settings.editModeDone')}</button>
-    </div>
+    <EditModeToolbar />
   {/if}
 
   <div class="w-full px-8" style="max-width: {listMaxWidth}px;">

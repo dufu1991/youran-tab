@@ -19,6 +19,9 @@ export default {
   color: { green: 'Grün', amber: 'Bernstein', blue: 'Blau', cyan: 'Cyan', purple: 'Lila', pink: 'Rosa', red: 'Rot', orange: 'Orange', mono: 'Mono' },
   align: { top: 'Oben', center: 'Mitte', bottom: 'Unten' },
   site: {
+    deduplicate: 'Duplikate bereinigen',
+    deduplicateDone: 'Duplikate zusammengeführt',
+    deduplicateEmpty: 'Keine Duplikate gefunden',
     bentoEditModeHint: 'Bearbeitungsmodus – fahre über eine Kachel, um sie zu bearbeiten oder zu löschen. Mit + fügst du eine Website oder einen Ordner hinzu.',
     folderCurrentTabsHint: 'Du kannst geöffnete Tabs auch direkt zu diesem Ordner hinzufügen.',
     folderShowBackground: 'Hintergrund anzeigen',

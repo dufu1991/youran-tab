@@ -19,6 +19,9 @@ export default {
   color: { green: 'Verde', amber: 'Ámbar', blue: 'Azul', cyan: 'Cian', purple: 'Púrpura', pink: 'Rosa', red: 'Rojo', orange: 'Naranja', mono: 'Mono' },
   align: { top: 'Arriba', center: 'Centro', bottom: 'Abajo' },
   site: {
+    deduplicate: 'Combinar duplicados',
+    deduplicateDone: 'Se combinaron los duplicados',
+    deduplicateEmpty: 'No se encontraron duplicados',
     bentoEditModeHint: 'Modo edición: pasa el cursor por una tarjeta para editarla o eliminarla. Pulsa + para añadir un sitio o una carpeta.',
     folderCurrentTabsHint: 'También puedes añadir directamente a esta carpeta las pestañas abiertas.',
     folderShowBackground: 'Mostrar fondo',

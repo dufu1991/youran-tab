@@ -19,6 +19,9 @@ export default {
   color: { green: 'グリーン', amber: 'アンバー', blue: 'ブルー', cyan: 'シアン', purple: 'パープル', pink: 'ピンク', red: 'レッド', orange: 'オレンジ', mono: 'モノ' },
   align: { top: '上部', center: '中央', bottom: '下部' },
   site: {
+    deduplicate: '重複を整理',
+    deduplicateDone: '重複項目を統合しました',
+    deduplicateEmpty: '重複項目はありません',
     bentoEditModeHint: '編集モード：タイルにマウスを合わせると編集・削除できます。「＋」からサイトやフォルダーを追加できます。',
     folderCurrentTabsHint: '現在開いているタブをこのフォルダーに直接追加することもできます。',
     folderShowBackground: '背景を表示',

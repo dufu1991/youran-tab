@@ -18,6 +18,7 @@
     import { countSites, isFolderItem, sumFolderClicks } from '../folders.js';
     import SearchTargetPicker from '../SearchTargetPicker.svelte';
     import SiteSuggestions from '../SiteSuggestions.svelte';
+    import EditModeToolbar from '../EditModeToolbar.svelte';
     import { createSiteDrag } from './siteDrag.svelte.js';
 
     let { sites = [], dark = false, align = 'center', onadd, onedit, ondelete, onopenfolder } = $props();
@@ -162,18 +163,7 @@
     style="{$resolvedBgStyle}{$resolvedBgStyle ? ';' : ''}padding-top: {$editMode ? '40px' : '0'}"
 >
     {#if $editMode}
-        <div
-            class="fixed top-0 left-0 right-0 z-40 flex items-center justify-center gap-3 py-2
-      not-dark:bg-neutral-800/90 not-dark:text-white dark:bg-white/90 dark:text-black text-sm backdrop-blur-sm"
-        >
-            <span>✏️ {$t(cfg.fixed ? 'settings.editModeHint' : 'site.bentoEditModeHint')}</span>
-            <button
-                class="px-3 py-0.5 rounded text-xs transition-colors {dark
-                    ? 'bg-black/15 hover:bg-black/25'
-                    : 'bg-white/20 hover:bg-white/30'}"
-                onclick={() => editMode.set(false)}>{$t('settings.editModeDone')}</button
-            >
-        </div>
+        <EditModeToolbar hintKey={cfg.fixed ? 'settings.editModeHint' : 'site.bentoEditModeHint'} />
     {/if}
 
     <div class="flex flex-col items-center {alignClass} flex-1 w-full px-8" style="max-width: {cfg.width + 64}px">

@@ -368,15 +368,13 @@ const STORAGE_KEY_CLICKS = 'newtab_clicks'
 
 const createClickCountStore = () => {
   const initial = loadFromStorage(STORAGE_KEY_CLICKS, {})
-  const { subscribe, update } = persistedWritable(STORAGE_KEY_CLICKS, initial)
+  const { subscribe, set, update } = persistedWritable(STORAGE_KEY_CLICKS, initial)
   return {
     subscribe,
     increment(siteId) {
       update((counts) => ({ ...counts, [siteId]: (counts[siteId] || 0) + 1 }))
     },
-    set(siteId, count) {
-      update((counts) => ({ ...counts, [siteId]: count }))
-    },
+    setAll: set,
   }
 }
 

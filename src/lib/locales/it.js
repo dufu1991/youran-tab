@@ -19,6 +19,9 @@ export default {
   color: { green: 'Verde', amber: 'Ambra', blue: 'Blu', cyan: 'Ciano', purple: 'Viola', pink: 'Rosa', red: 'Rosso', orange: 'Arancione', mono: 'Mono' },
   align: { top: 'In alto', center: 'Al centro', bottom: 'In basso' },
   site: {
+    deduplicate: 'Unisci duplicati',
+    deduplicateDone: 'Duplicati uniti',
+    deduplicateEmpty: 'Nessun duplicato trovato',
     bentoEditModeHint: 'Modalità modifica: passa il mouse su un riquadro per modificarlo o eliminarlo. Fai clic su + per aggiungere un sito o una cartella.',
     folderCurrentTabsHint: 'Puoi anche aggiungere direttamente a questa cartella le schede aperte.',
     folderShowBackground: 'Mostra sfondo',

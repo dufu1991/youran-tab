@@ -19,6 +19,9 @@ export default {
   color: { green: 'Зелёный', amber: 'Янтарный', blue: 'Синий', cyan: 'Бирюзовый', purple: 'Фиолетовый', pink: 'Розовый', red: 'Красный', orange: 'Оранжевый', mono: 'Моно' },
   align: { top: 'Сверху', center: 'По центру', bottom: 'Снизу' },
   site: {
+    deduplicate: 'Убрать дубликаты',
+    deduplicateDone: 'Дубликаты объединены',
+    deduplicateEmpty: 'Дубликатов нет',
     bentoEditModeHint: 'Режим редактирования: наведите курсор на плитку, чтобы изменить или удалить сайт. Нажмите «+», чтобы добавить сайт или папку.',
     folderCurrentTabsHint: 'Можно также сразу добавить в эту папку открытые вкладки.',
     folderShowBackground: 'Показывать фон',

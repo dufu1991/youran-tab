@@ -19,6 +19,9 @@ export default {
   color: { green: 'Vert', amber: 'Ambre', blue: 'Bleu', cyan: 'Cyan', purple: 'Violet', pink: 'Rose', red: 'Rouge', orange: 'Orange', mono: 'Mono' },
   align: { top: 'Haut', center: 'Centre', bottom: 'Bas' },
   site: {
+    deduplicate: 'Fusionner les doublons',
+    deduplicateDone: 'Les doublons ont été fusionnés',
+    deduplicateEmpty: 'Aucun doublon trouvé',
     bentoEditModeHint: 'Mode édition : survolez une tuile pour la modifier ou la supprimer. Cliquez sur + pour ajouter un site ou un dossier.',
     folderCurrentTabsHint: 'Vous pouvez aussi ajouter directement les onglets ouverts à ce dossier.',
     folderShowBackground: 'Afficher le fond',

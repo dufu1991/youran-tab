@@ -19,6 +19,9 @@ export default {
   color: { green: '綠色', amber: '琥珀', blue: '藍色', cyan: '青色', purple: '紫色', pink: '粉色', red: '紅色', orange: '橙色', mono: '黑白' },
   align: { top: '靠上', center: '置中', bottom: '靠下' },
   site: {
+    deduplicate: '去除重複',
+    deduplicateDone: '已合併重複項目',
+    deduplicateEmpty: '未發現重複項目',
     bentoEditModeHint: '編輯模式：將滑鼠移到磁貼上可編輯或刪除，點選「＋」可新增網站或資料夾。',
     folderCurrentTabsHint: '也可以直接把目前開啟的分頁加入這個資料夾。',
     folderShowBackground: '顯示背景',

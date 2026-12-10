@@ -19,6 +19,9 @@ export default {
   color: { green: 'Green', amber: 'Amber', blue: 'Blue', cyan: 'Cyan', purple: 'Purple', pink: 'Pink', red: 'Red', orange: 'Orange', mono: 'Mono' },
   align: { top: 'Top', center: 'Center', bottom: 'Bottom' },
   site: {
+    deduplicate: 'Merge duplicates',
+    deduplicateDone: 'Duplicates merged',
+    deduplicateEmpty: 'No duplicates found',
     bentoEditModeHint: 'Edit mode — hover over a tile to edit or delete it. Click + to add a site or folder.',
     openInNewTab: 'Open in new tab',
     moveTo: 'Move to',

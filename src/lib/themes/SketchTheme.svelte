@@ -6,6 +6,7 @@
   import { isFolderItem } from '../folders.js'
   import SearchTargetPicker from '../SearchTargetPicker.svelte'
   import SiteSuggestions from '../SiteSuggestions.svelte'
+  import EditModeToolbar from '../EditModeToolbar.svelte'
   import { createSiteDrag } from './siteDrag.svelte.js'
 
   let { sites = [], dark = false, align = 'top', onadd, onedit, ondelete, onopenfolder } = $props()
@@ -144,13 +145,7 @@
   style={$resolvedBgStyle || ''}>
 
   {#if $editMode}
-    <div class="sketch-edit-bar">
-      <span>✏️ {$t('settings.editModeHint')}</span>
-      <button
-        class="sketch-edit-done"
-        onclick={() => editMode.set(false)}
-      >{$t('settings.editModeDone')}</button>
-    </div>
+    <EditModeToolbar class="sketch-edit-bar" buttonClass="sketch-edit-button" />
   {/if}
 
   {#if $showSearchBar}
@@ -312,36 +307,25 @@
   }
 
   /* -- 编辑模式顶栏 -- */
-  .sketch-edit-bar {
-    position: fixed;
-    top: 0;
-    left: 0;
-    right: 0;
-    z-index: 40;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    gap: 12px;
-    padding: 8px 16px;
-    font-size: 14px;
+  .sketch-theme :global(.sketch-edit-bar) {
     backdrop-filter: blur(6px);
     -webkit-backdrop-filter: blur(6px);
     border-bottom: 2px dashed;
   }
 
-  .sketch-light .sketch-edit-bar {
+  .sketch-light :global(.sketch-edit-bar) {
     background: rgba(255, 255, 255, 0.92);
     color: #333;
     border-color: #999;
   }
 
-  .sketch-dark .sketch-edit-bar {
+  .sketch-dark :global(.sketch-edit-bar) {
     background: rgba(60, 60, 60, 0.92);
     color: #eee;
     border-color: #777;
   }
 
-  .sketch-edit-done {
+  .sketch-theme :global(.sketch-edit-button) {
     padding: 2px 14px;
     font-size: 12px;
     border: 2px solid;
@@ -351,24 +335,24 @@
     font-family: inherit;
   }
 
-  .sketch-light .sketch-edit-done {
+  .sketch-light :global(.sketch-edit-button) {
     border-color: #555;
     color: #333;
     background: rgba(255, 255, 255, 0.6);
   }
 
-  .sketch-light .sketch-edit-done:hover {
+  .sketch-light :global(.sketch-edit-button):hover {
     background: #333;
     color: #fff;
   }
 
-  .sketch-dark .sketch-edit-done {
+  .sketch-dark :global(.sketch-edit-button) {
     border-color: #aaa;
     color: #eee;
     background: rgba(255, 255, 255, 0.08);
   }
 
-  .sketch-dark .sketch-edit-done:hover {
+  .sketch-dark :global(.sketch-edit-button):hover {
     background: rgba(255, 255, 255, 0.2);
   }
 

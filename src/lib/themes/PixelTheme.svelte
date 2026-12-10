@@ -6,6 +6,7 @@
   import { isFolderItem } from '../folders.js'
   import SearchTargetPicker from '../SearchTargetPicker.svelte'
   import SiteSuggestions from '../SiteSuggestions.svelte'
+  import EditModeToolbar from '../EditModeToolbar.svelte'
   import { createSiteDrag } from './siteDrag.svelte.js'
 
   let { sites = [], dark = false, align = 'top', onadd, onedit, ondelete, onopenfolder } = $props()
@@ -84,15 +85,14 @@
   style="{$resolvedBgStyle ? $resolvedBgStyle : `background: ${pageBg}`}">
 
   {#if $editMode}
-    <div class="pixel-edit-bar fixed top-0 left-0 right-0 z-40 flex items-center justify-center gap-3 py-2"
-      style="background: {titleBarBg}; border-bottom: 2px solid {borderColor}; box-shadow: 0 4px 0 {shadowColor}; font-family: 'Courier New', Courier, monospace;">
-      <span style="color: {textColor}">[ {$t('settings.editModeHint')} ]</span>
-      <button
-        class="pixel-btn-sm"
-        style="background: {dark ? '#444' : '#eee'}; color: {textColor}; border: 2px solid {borderColor}; box-shadow: 2px 2px 0 {shadowColor}; border-radius: 0; padding: 2px 12px; font-family: 'Courier New', Courier, monospace; font-size: 12px; cursor: pointer;"
-        onclick={() => editMode.set(false)}
-      >{$t('settings.editModeDone')}</button>
-    </div>
+    <EditModeToolbar
+      class=""
+      style="background: {titleBarBg}; color: {textColor}; border-bottom: 2px solid {borderColor}; box-shadow: 0 4px 0 {shadowColor}; font-family: 'Courier New', Courier, monospace;"
+      buttonClass="pixel-btn-sm"
+      buttonStyle="background: {dark ? '#444' : '#eee'}; border: 2px solid {borderColor}; box-shadow: 2px 2px 0 {shadowColor}; border-radius: 0; padding: 2px 12px; font-size: 12px; cursor: pointer;"
+    >
+      {#snippet hint(text)}[ {text} ]{/snippet}
+    </EditModeToolbar>
   {/if}
 
   <div class="mb-6 w-full flex justify-center px-8">
@@ -386,11 +386,11 @@
     box-shadow: none !important;
   }
 
-  .pixel-btn-sm:hover {
+  .pixel-page :global(.pixel-btn-sm):hover {
     transform: translate(-1px, -1px);
   }
 
-  .pixel-btn-sm:active {
+  .pixel-page :global(.pixel-btn-sm):active {
     transform: translate(1px, 1px);
     box-shadow: none !important;
   }

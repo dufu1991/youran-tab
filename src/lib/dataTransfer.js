@@ -1,3 +1,4 @@
+import { get } from 'svelte/store'
 import { DEFAULT_FOLDER_ICON_TYPE, cloneEntry, createFolderEntry, getFolderSites, isFolderItem } from './folders.js'
 import { getAppVersion } from './appInfo.js'
 import { getItem, hasItem, setItem } from './storage.js'
@@ -119,9 +120,7 @@ export const getCurrentVersion = () => {
   return getAppVersion()
 }
 
-const normalizeUrl = (url) => {
-  return url.replace(/\/+$/, '').toLowerCase()
-}
+const normalizeUrl = (url) => (URL.canParse(url) ? new URL(url).href : url)
 
 // 取出导入文件里的站点；0.5.0 之前导出的文件同样把公文包文件夹图标改为宫格，与本地数据的迁移保持一致
 export const getImportSiteItems = (detected) => {
@@ -130,61 +129,82 @@ export const getImportSiteItems = (detected) => {
   return isBeforeNewDefault ? migrateFolderIconsToDefault(siteItems) : siteItems
 }
 
-export const importSitesData = (siteItems, sitesStore, existingSites, clickCountsStore) => {
-  const nextTree = existingSites.map(cloneEntry)
-  let count = 0
+const createImportLevel = () => ({ items: [], folders: new Map(), sites: new Map() })
 
-  const importItem = (item, targetTree) => {
-    if (isFolderItem(item) || item.type === 'folder') {
-      if (!item.name) return 0
-      const folder = createFolderEntry({
-        name: item.name,
-        folderBgColor: item.folderBgColor,
-        folderShowBackground: item.folderShowBackground,
-        folderRadius: item.folderRadius,
-        folderIconScale: item.folderIconScale,
-        folderIconType: item.folderIconType,
-        folderCustomIcon: item.folderCustomIcon,
-        items: [],
-      })
-      let importedChildren = 0
-      for (const child of item.items || []) {
-        importedChildren += importItem(child, folder.items)
+const mergeSitesData = (siteItems, sitesStore, existingSites, clickCountsStore) => {
+  const existingClicks = get(clickCountsStore)
+  const clickUpdates = new Map()
+  const importedSites = new Set()
+  let mergedDuplicates = false
+
+  const mergeItems = (items, level, fromImport) => {
+    for (const item of items) {
+      const name = item?.name
+      const isFolder = isFolderItem(item)
+      const address = typeof item?.url === 'string' ? item.url.trim() : ''
+      if (typeof name !== 'string' || !name.trim() || (!isFolder && !address)) {
+        if (!fromImport) level.items.push(cloneEntry(item))
+        continue
       }
-      targetTree.push(folder)
-      return importedChildren
+
+      if (isFolder) {
+        const folderName = name.trim()
+        let children = level.folders.get(folderName)
+        if (!children) {
+          children = createImportLevel()
+          level.folders.set(folderName, children)
+          const folder = fromImport ? createFolderEntry({ ...item, items: [] }) : item
+          level.items.push({ ...folder, items: children.items })
+        } else {
+          mergedDuplicates = true
+        }
+        mergeItems(getFolderSites(item), children, fromImport)
+        continue
+      }
+
+      const url = /^https?:\/\//i.test(address) ? address : 'https://' + address
+      const key = JSON.stringify([name, normalizeUrl(url)])
+      let site = level.sites.get(key)
+      if (!site) {
+        site = fromImport ? { id: crypto.randomUUID() } : { ...item }
+        level.sites.set(key, site)
+        level.items.push(site)
+      } else {
+        mergedDuplicates = true
+      }
+
+      if (fromImport) {
+        site.name = name
+        site.url = url
+        if (item.iconSource) site.iconSource = item.iconSource
+        if (item.iconRadius != null) site.iconRadius = item.iconRadius
+        if (item.customIcon) site.customIcon = item.customIcon
+        if (item.customIconDark) site.customIconDark = item.customIconDark
+        importedSites.add(site)
+      }
+
+      const count = Number(fromImport ? item.clickCount : existingClicks[item.id])
+      const keptCount = clickUpdates.get(site.id) ?? (Number(existingClicks[site.id]) || 0)
+      if (Number.isFinite(count) && count > keptCount) clickUpdates.set(site.id, count)
     }
-
-    if (!item.name || !item.url) return 0
-    let url = item.url
-    if (!/^https?:\/\//.test(url)) url = 'https://' + url
-    const site = { name: item.name, url }
-    if (item.iconSource) site.iconSource = item.iconSource
-    if (item.iconRadius != null) site.iconRadius = item.iconRadius
-    if (item.customIcon) site.customIcon = item.customIcon
-    if (item.customIconDark) site.customIconDark = item.customIconDark
-
-    const normalizedUrl = normalizeUrl(site.url)
-    const existing = targetTree.find((entry) => !isFolderItem(entry) && entry.name === site.name && normalizeUrl(entry.url) === normalizedUrl)
-    if (existing) {
-      Object.assign(existing, site)
-      if (item.clickCount > 0) clickCountsStore.set(existing.id, item.clickCount)
-      return 1
-    }
-
-    const newId = crypto.randomUUID()
-    targetTree.push({ ...site, id: newId })
-    if (item.clickCount > 0) clickCountsStore.set(newId, item.clickCount)
-    return 1
   }
 
-  for (const item of siteItems) {
-    count += importItem(item, nextTree)
-  }
+  const root = createImportLevel()
+  mergeItems(existingSites, root, false)
+  mergeItems(siteItems, root, true)
 
-  sitesStore.setAll(nextTree)
-  return count
+  if (clickUpdates.size > 0) clickCountsStore.setAll({ ...existingClicks, ...Object.fromEntries(clickUpdates) })
+  if (siteItems.length > 0 || mergedDuplicates) sitesStore.setAll(root.items)
+  return { importedCount: importedSites.size, mergedDuplicates }
 }
+
+export const importSitesData = (siteItems, sitesStore, existingSites, clickCountsStore) => (
+  mergeSitesData(siteItems, sitesStore, existingSites, clickCountsStore).importedCount
+)
+
+export const deduplicateSitesData = (sitesStore, clickCountsStore) => (
+  mergeSitesData([], sitesStore, get(sitesStore), clickCountsStore).mergedDuplicates
+)
 
 // 返回写入完成的 Promise，刷新页面前需要等待，扩展存储是异步写入的
 export const importSettingsData = (settings) => {
