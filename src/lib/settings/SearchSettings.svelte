@@ -37,7 +37,7 @@
             <div class="flex items-center {optionRowClass(enabled)}">
               <button
                 type="button"
-                class="flex items-center gap-1.5 px-2 py-1.5 flex-1 min-w-0 text-left"
+                class="flex items-center gap-1.5 px-2 py-1 flex-1 min-w-0 text-left"
                 aria-pressed={enabled}
                 onclick={() => ontoggle(provider.id)}
               >
@@ -50,7 +50,7 @@
               {#if enabled}
                 <button
                   type="button"
-                  class="px-2 py-1.5 shrink-0 transition-colors {isDefault ? 'text-amber-500' : 'text-neutral-400 hover:text-amber-500 dark:text-neutral-500 dark:hover:text-amber-400'}"
+                  class="flex items-center self-stretch px-2 shrink-0 transition-colors {isDefault ? 'text-amber-500' : 'text-neutral-400 hover:text-amber-500 dark:text-neutral-500 dark:hover:text-amber-400'}"
                   title={$t('settings.searchSetDefault')}
                   aria-label={$t('settings.searchSetDefault')}
                   aria-pressed={isDefault}
@@ -65,7 +65,7 @@
           {/each}
         </div>
         {#if hint}
-          <p class="{hintClass} mt-2">{hint}</p>
+          <p class="{hintClass} mt-1.5">{hint}</p>
         {/if}
       </div>
     </details>
@@ -77,7 +77,7 @@
   <SettingSwitch class="mb-1" label={$t('settings.showSearch')} checked={$showSearchBar} onchange={(value) => showSearchBar.set(value)} />
 
   {#if $showSearchBar}
-    <div class="settings-separated mt-2">
+    <div class="settings-separated mt-1.5">
       <div>
         <div class={subTitleClass}>{$t('settings.searchDefault')}</div>
         <div class="settings-segmented settings-segmented-row">

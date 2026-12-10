@@ -30,7 +30,7 @@
 
 <div
   bind:this={listEl}
-  class="inline-flex w-full rounded-xl p-1 not-dark:bg-neutral-100 dark:bg-neutral-900/60"
+  class="inline-flex w-full rounded-lg p-0.5 not-dark:bg-neutral-100 dark:bg-neutral-900/60"
   role="tablist"
   aria-orientation="horizontal"
   tabindex="-1"
@@ -39,7 +39,7 @@
   {#each items as item (item.value)}
     <button
       type="button"
-      class="flex-1 min-w-0 truncate whitespace-nowrap rounded-lg px-2 py-2 text-sm transition-all {value === item.value
+      class="min-h-7 min-w-0 flex-1 truncate whitespace-nowrap rounded-md px-1.5 py-1 text-xs transition-all {value === item.value
         ? 'bg-white shadow-sm not-dark:text-neutral-900 dark:text-black'
         : 'not-dark:text-neutral-600 not-dark:hover:text-neutral-900 dark:text-neutral-300 dark:hover:text-white'}"
       role="tab"

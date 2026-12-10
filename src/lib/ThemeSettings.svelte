@@ -1,6 +1,7 @@
 <script>
   import { theme, themeAlign, defaultConfig, bentoConfig, glassConfig, bubbleConfig } from './stores.js'
   import { t } from './i18n.js'
+  import SettingSwitch from './settings/SettingSwitch.svelte'
 
   let { dark = false } = $props()
 </script>
@@ -15,7 +16,7 @@
       </svg>
     </summary>
 
-    <div class="settings-separated pt-2">
+    <div class="settings-separated pt-1.5">
       <div>
         <div class="text-xs mb-1 not-dark:text-neutral-500 dark:text-neutral-400">
           {$t('settings.align')}
@@ -35,91 +36,80 @@
       </div>
 
       {#if $theme === 'default'}
-        <label class="flex items-center gap-2 text-sm">
-          <span class="flex-1">{$t('settings.bentoWidth')}</span>
-          <input type="range" min="400" max="1400" step="50" value={$defaultConfig.width} oninput={(e) => defaultConfig.set('width', +e.target.value)} class="w-36 accent-white" />
-          <span class="w-10 text-right text-xs not-dark:text-neutral-500 dark:text-neutral-400">{$defaultConfig.width}</span>
+        <label class="flex items-center gap-1.5">
+          <span class="min-w-0 flex-1 wrap-break-word">{$t('settings.bentoWidth')}</span>
+          <input type="range" min="400" max="1400" step="50" value={$defaultConfig.width} oninput={(e) => defaultConfig.set('width', +e.target.value)} class="w-28 min-w-0 max-w-2/5 shrink-0 accent-white" />
+          <span class="w-8 shrink-0 text-right tabular-nums not-dark:text-neutral-500 dark:text-neutral-400">{$defaultConfig.width}</span>
         </label>
-        <label class="flex items-center gap-2 text-sm">
-          <span class="flex-1">{$t('settings.bentoCols')}</span>
-          <input type="range" min="3" max="8" step="1" value={$defaultConfig.cols} oninput={(e) => defaultConfig.set('cols', +e.target.value)} class="w-36 accent-white" />
-          <span class="w-10 text-right text-xs not-dark:text-neutral-500 dark:text-neutral-400">{$defaultConfig.cols}</span>
+        <label class="flex items-center gap-1.5">
+          <span class="min-w-0 flex-1 wrap-break-word">{$t('settings.bentoCols')}</span>
+          <input type="range" min="3" max="8" step="1" value={$defaultConfig.cols} oninput={(e) => defaultConfig.set('cols', +e.target.value)} class="w-28 min-w-0 max-w-2/5 shrink-0 accent-white" />
+          <span class="w-8 shrink-0 text-right tabular-nums not-dark:text-neutral-500 dark:text-neutral-400">{$defaultConfig.cols}</span>
         </label>
-        <label class="flex items-center gap-2 text-sm">
-          <span class="flex-1">{$t('settings.bentoRadius')}</span>
-          <input type="range" min="0" max="32" step="2" value={$defaultConfig.radius} oninput={(e) => defaultConfig.set('radius', +e.target.value)} class="w-36 accent-white" />
-          <span class="w-10 text-right text-xs not-dark:text-neutral-500 dark:text-neutral-400">{$defaultConfig.radius}</span>
+        <label class="flex items-center gap-1.5">
+          <span class="min-w-0 flex-1 wrap-break-word">{$t('settings.bentoRadius')}</span>
+          <input type="range" min="0" max="32" step="2" value={$defaultConfig.radius} oninput={(e) => defaultConfig.set('radius', +e.target.value)} class="w-28 min-w-0 max-w-2/5 shrink-0 accent-white" />
+          <span class="w-8 shrink-0 text-right tabular-nums not-dark:text-neutral-500 dark:text-neutral-400">{$defaultConfig.radius}</span>
         </label>
-        <label class="flex items-center gap-2 text-sm">
-          <span class="flex-1">{$t('settings.bentoOpacity')}</span>
-          <input type="range" min="0" max="100" step="5" value={$defaultConfig.cardOpacity} oninput={(e) => defaultConfig.set('cardOpacity', +e.target.value)} class="w-36 accent-white" />
-          <span class="w-10 text-right text-xs not-dark:text-neutral-500 dark:text-neutral-400">{$defaultConfig.cardOpacity}%</span>
+        <label class="flex items-center gap-1.5">
+          <span class="min-w-0 flex-1 wrap-break-word">{$t('settings.bentoOpacity')}</span>
+          <input type="range" min="0" max="100" step="5" value={$defaultConfig.cardOpacity} oninput={(e) => defaultConfig.set('cardOpacity', +e.target.value)} class="w-28 min-w-0 max-w-2/5 shrink-0 accent-white" />
+          <span class="w-8 shrink-0 text-right tabular-nums not-dark:text-neutral-500 dark:text-neutral-400">{$defaultConfig.cardOpacity}%</span>
         </label>
-        <label class="flex items-center gap-2 text-sm">
-          <span class="flex-1">{$t('settings.bentoBlur')}</span>
-          <input type="range" min="0" max="20" step="1" value={$defaultConfig.cardBlur} oninput={(e) => defaultConfig.set('cardBlur', +e.target.value)} class="w-36 accent-white" />
-          <span class="w-10 text-right text-xs not-dark:text-neutral-500 dark:text-neutral-400">{$defaultConfig.cardBlur}</span>
+        <label class="flex items-center gap-1.5">
+          <span class="min-w-0 flex-1 wrap-break-word">{$t('settings.bentoBlur')}</span>
+          <input type="range" min="0" max="20" step="1" value={$defaultConfig.cardBlur} oninput={(e) => defaultConfig.set('cardBlur', +e.target.value)} class="w-28 min-w-0 max-w-2/5 shrink-0 accent-white" />
+          <span class="w-8 shrink-0 text-right tabular-nums not-dark:text-neutral-500 dark:text-neutral-400">{$defaultConfig.cardBlur}</span>
         </label>
-        <label class="flex items-center gap-2 text-sm">
-          <span class="flex-1">{$t('settings.bentoIconSize')}</span>
-          <input type="range" min="24" max="64" step="2" value={$defaultConfig.iconSize} oninput={(e) => defaultConfig.set('iconSize', +e.target.value)} class="w-36 accent-white" />
-          <span class="w-10 text-right text-xs not-dark:text-neutral-500 dark:text-neutral-400">{$defaultConfig.iconSize}</span>
+        <label class="flex items-center gap-1.5">
+          <span class="min-w-0 flex-1 wrap-break-word">{$t('settings.bentoIconSize')}</span>
+          <input type="range" min="24" max="64" step="2" value={$defaultConfig.iconSize} oninput={(e) => defaultConfig.set('iconSize', +e.target.value)} class="w-28 min-w-0 max-w-2/5 shrink-0 accent-white" />
+          <span class="w-8 shrink-0 text-right tabular-nums not-dark:text-neutral-500 dark:text-neutral-400">{$defaultConfig.iconSize}</span>
         </label>
       {:else if $theme === 'bento'}
-        <label class="flex items-center gap-2 text-sm">
-          <span class="flex-1">{$t('settings.bentoWidth')}</span>
-          <input type="range" min="400" max="1400" step="50" value={$bentoConfig.width} oninput={(e) => bentoConfig.set('width', +e.target.value)} class="w-36 accent-white" />
-          <span class="w-10 text-right text-xs not-dark:text-neutral-500 dark:text-neutral-400">{$bentoConfig.width}</span>
+        <label class="flex items-center gap-1.5">
+          <span class="min-w-0 flex-1 wrap-break-word">{$t('settings.bentoWidth')}</span>
+          <input type="range" min="400" max="1400" step="50" value={$bentoConfig.width} oninput={(e) => bentoConfig.set('width', +e.target.value)} class="w-28 min-w-0 max-w-2/5 shrink-0 accent-white" />
+          <span class="w-8 shrink-0 text-right tabular-nums not-dark:text-neutral-500 dark:text-neutral-400">{$bentoConfig.width}</span>
         </label>
-        <label class="flex items-center gap-2 text-sm">
-          <span class="flex-1">{$t('settings.bentoGap')}</span>
-          <input type="range" min="4" max="32" step="2" value={$bentoConfig.gap} oninput={(e) => bentoConfig.set('gap', +e.target.value)} class="w-36 accent-white" />
-          <span class="w-10 text-right text-xs not-dark:text-neutral-500 dark:text-neutral-400">{$bentoConfig.gap}</span>
+        <label class="flex items-center gap-1.5">
+          <span class="min-w-0 flex-1 wrap-break-word">{$t('settings.bentoGap')}</span>
+          <input type="range" min="4" max="32" step="2" value={$bentoConfig.gap} oninput={(e) => bentoConfig.set('gap', +e.target.value)} class="w-28 min-w-0 max-w-2/5 shrink-0 accent-white" />
+          <span class="w-8 shrink-0 text-right tabular-nums not-dark:text-neutral-500 dark:text-neutral-400">{$bentoConfig.gap}</span>
         </label>
-        <label class="flex items-center gap-2 text-sm">
-          <span class="flex-1">{$t('settings.bentoRadius')}</span>
-          <input type="range" min="0" max="32" step="2" value={$bentoConfig.radius} oninput={(e) => bentoConfig.set('radius', +e.target.value)} class="w-36 accent-white" />
-          <span class="w-10 text-right text-xs not-dark:text-neutral-500 dark:text-neutral-400">{$bentoConfig.radius}</span>
+        <label class="flex items-center gap-1.5">
+          <span class="min-w-0 flex-1 wrap-break-word">{$t('settings.bentoRadius')}</span>
+          <input type="range" min="0" max="32" step="2" value={$bentoConfig.radius} oninput={(e) => bentoConfig.set('radius', +e.target.value)} class="w-28 min-w-0 max-w-2/5 shrink-0 accent-white" />
+          <span class="w-8 shrink-0 text-right tabular-nums not-dark:text-neutral-500 dark:text-neutral-400">{$bentoConfig.radius}</span>
         </label>
-        <label class="flex items-center gap-2 text-sm">
-          <span class="flex-1">{$t('settings.bentoOpacity')}</span>
-          <input type="range" min="0" max="100" step="5" value={$bentoConfig.cardOpacity} oninput={(e) => bentoConfig.set('cardOpacity', +e.target.value)} class="w-36 accent-white" />
-          <span class="w-10 text-right text-xs not-dark:text-neutral-500 dark:text-neutral-400">{$bentoConfig.cardOpacity}%</span>
+        <label class="flex items-center gap-1.5">
+          <span class="min-w-0 flex-1 wrap-break-word">{$t('settings.bentoOpacity')}</span>
+          <input type="range" min="0" max="100" step="5" value={$bentoConfig.cardOpacity} oninput={(e) => bentoConfig.set('cardOpacity', +e.target.value)} class="w-28 min-w-0 max-w-2/5 shrink-0 accent-white" />
+          <span class="w-8 shrink-0 text-right tabular-nums not-dark:text-neutral-500 dark:text-neutral-400">{$bentoConfig.cardOpacity}%</span>
         </label>
-        <label class="flex items-center gap-2 text-sm">
-          <span class="flex-1">{$t('settings.bentoBlur')}</span>
-          <input type="range" min="0" max="20" step="1" value={$bentoConfig.cardBlur} oninput={(e) => bentoConfig.set('cardBlur', +e.target.value)} class="w-36 accent-white" />
-          <span class="w-10 text-right text-xs not-dark:text-neutral-500 dark:text-neutral-400">{$bentoConfig.cardBlur}</span>
+        <label class="flex items-center gap-1.5">
+          <span class="min-w-0 flex-1 wrap-break-word">{$t('settings.bentoBlur')}</span>
+          <input type="range" min="0" max="20" step="1" value={$bentoConfig.cardBlur} oninput={(e) => bentoConfig.set('cardBlur', +e.target.value)} class="w-28 min-w-0 max-w-2/5 shrink-0 accent-white" />
+          <span class="w-8 shrink-0 text-right tabular-nums not-dark:text-neutral-500 dark:text-neutral-400">{$bentoConfig.cardBlur}</span>
         </label>
-        <label class="flex items-center gap-2 text-sm">
-          <span class="flex-1">{$t('settings.bentoIconSize')}</span>
-          <input type="range" min="24" max="64" step="2" value={$bentoConfig.iconSize} oninput={(e) => bentoConfig.set('iconSize', +e.target.value)} class="w-36 accent-white" />
-          <span class="w-10 text-right text-xs not-dark:text-neutral-500 dark:text-neutral-400">{$bentoConfig.iconSize}</span>
+        <label class="flex items-center gap-1.5">
+          <span class="min-w-0 flex-1 wrap-break-word">{$t('settings.bentoIconSize')}</span>
+          <input type="range" min="24" max="64" step="2" value={$bentoConfig.iconSize} oninput={(e) => bentoConfig.set('iconSize', +e.target.value)} class="w-28 min-w-0 max-w-2/5 shrink-0 accent-white" />
+          <span class="w-8 shrink-0 text-right tabular-nums not-dark:text-neutral-500 dark:text-neutral-400">{$bentoConfig.iconSize}</span>
         </label>
-        <label class="flex items-center justify-between cursor-pointer">
-          <span class="text-sm">{$t('settings.bentoFixed')}</span>
-          <button
-            class="relative w-9 h-5 rounded-full transition-colors {$bentoConfig.fixed ? 'not-dark:bg-neutral-800 dark:bg-neutral-300' : 'not-dark:bg-neutral-300 dark:bg-neutral-600'}"
-            onclick={() => bentoConfig.set('fixed', !$bentoConfig.fixed)}
-            role="switch"
-            aria-checked={$bentoConfig.fixed}
-            aria-label={$t('settings.bentoFixed')}
-          >
-            <span class="absolute top-0.5 left-0.5 w-4 h-4 rounded-full transition-transform {$bentoConfig.fixed ? 'translate-x-4 ' + 'not-dark:bg-white dark:bg-neutral-900' : 'bg-white'}"></span>
-          </button>
-        </label>
+        <SettingSwitch label={$t('settings.bentoFixed')} checked={$bentoConfig.fixed} onchange={(value) => bentoConfig.set('fixed', value)} />
         {#if $bentoConfig.fixed}
-          <label class="flex items-center gap-2 text-sm">
-            <span class="flex-1">{$t('settings.bentoCols')}</span>
-            <input type="range" min="3" max="8" step="1" value={$bentoConfig.cols} oninput={(e) => bentoConfig.set('cols', +e.target.value)} class="w-36 accent-white" />
-            <span class="w-10 text-right text-xs not-dark:text-neutral-500 dark:text-neutral-400">{$bentoConfig.cols}</span>
+          <label class="flex items-center gap-1.5">
+            <span class="min-w-0 flex-1 wrap-break-word">{$t('settings.bentoCols')}</span>
+            <input type="range" min="3" max="8" step="1" value={$bentoConfig.cols} oninput={(e) => bentoConfig.set('cols', +e.target.value)} class="w-28 min-w-0 max-w-2/5 shrink-0 accent-white" />
+            <span class="w-8 shrink-0 text-right tabular-nums not-dark:text-neutral-500 dark:text-neutral-400">{$bentoConfig.cols}</span>
           </label>
         {/if}
       {:else if $theme === 'glass'}
-        <label class="flex items-center gap-2 text-sm">
-          <span class="flex-1">{$t('settings.glassCols')}</span>
-          <input type="range" min="1" max="4" step="1" value={$glassConfig.cols} oninput={(e) => glassConfig.set('cols', +e.target.value)} class="w-36 accent-white" />
-          <span class="w-10 text-right text-xs not-dark:text-neutral-500 dark:text-neutral-400">{$glassConfig.cols}</span>
+        <label class="flex items-center gap-1.5">
+          <span class="min-w-0 flex-1 wrap-break-word">{$t('settings.glassCols')}</span>
+          <input type="range" min="1" max="4" step="1" value={$glassConfig.cols} oninput={(e) => glassConfig.set('cols', +e.target.value)} class="w-28 min-w-0 max-w-2/5 shrink-0 accent-white" />
+          <span class="w-8 shrink-0 text-right tabular-nums not-dark:text-neutral-500 dark:text-neutral-400">{$glassConfig.cols}</span>
         </label>
       {:else if $theme === 'bubble'}
         <div>
@@ -137,10 +127,10 @@
             {/each}
           </div>
         </div>
-        <label class="flex items-center gap-2 text-sm">
-          <span class="flex-1">{$t('settings.bubbleSize')}</span>
-          <input type="range" min="48" max="120" step="4" value={$bubbleConfig.size} oninput={(e) => bubbleConfig.set('size', +e.target.value)} class="w-36 accent-white" />
-          <span class="w-10 text-right text-xs not-dark:text-neutral-500 dark:text-neutral-400">{$bubbleConfig.size}</span>
+        <label class="flex items-center gap-1.5">
+          <span class="min-w-0 flex-1 wrap-break-word">{$t('settings.bubbleSize')}</span>
+          <input type="range" min="48" max="120" step="4" value={$bubbleConfig.size} oninput={(e) => bubbleConfig.set('size', +e.target.value)} class="w-28 min-w-0 max-w-2/5 shrink-0 accent-white" />
+          <span class="w-8 shrink-0 text-right tabular-nums not-dark:text-neutral-500 dark:text-neutral-400">{$bubbleConfig.size}</span>
         </label>
       {/if}
     </div>

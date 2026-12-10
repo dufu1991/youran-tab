@@ -26,6 +26,7 @@
   const init = untrack(() => site ?? {})
   const isEdit = untrack(() => site !== null)
   const editingFolder = untrack(() => isFolderItem(site))
+  const isEditingSite = isEdit && !editingFolder
   // 堆叠图标的叠法由文件夹 id 决定，新建时提前生成 id，保证预览和保存后的样子一致
   const folderId = untrack(() => (isFolderItem(site) ? site.id : crypto.randomUUID()))
 
@@ -253,12 +254,20 @@
     }
     onsave?.(data)
   }
+
+  const labelClass = 'text-xs not-dark:text-neutral-600 dark:text-neutral-400'
+  const inputClass = 'w-full min-h-8 rounded-md border px-2.5 py-1.5 text-compact leading-4 focus:outline-none focus:ring-2 not-dark:bg-white not-dark:border-neutral-300 not-dark:focus:ring-neutral-800 dark:bg-neutral-700 dark:border-neutral-600 dark:text-white dark:focus:ring-neutral-400'
+  const siteInputClass = `${inputClass} disabled:cursor-not-allowed not-dark:disabled:bg-neutral-100 not-dark:disabled:text-neutral-400 dark:disabled:bg-neutral-800 dark:disabled:text-neutral-500`
+  const iconOptionClass = (selected) => `flex w-18 flex-col items-center gap-1 rounded-md border p-1.5 transition-colors ${selected
+    ? 'not-dark:border-neutral-800 not-dark:bg-neutral-100 dark:border-white dark:bg-white/10'
+    : 'not-dark:border-neutral-200 not-dark:hover:border-neutral-300 not-dark:bg-neutral-50 dark:border-neutral-600 dark:hover:border-neutral-500 dark:bg-neutral-700/50'}`
+  const actionClass = 'min-h-8 rounded-md px-3 py-1.5 text-compact leading-4'
 </script>
 
 <svelte:window onkeydown={(event) => { if (event.key === 'Escape') onclose?.() }} />
 
 <div
-  class="fixed inset-0 bg-black/50 flex items-center justify-center z-100"
+  class="fixed inset-0 bg-black/50 flex items-center justify-center z-100 p-3"
   onpointerdown={handleBackdropPointerDown}
   onpointerup={handleBackdropPointerUp}
   onpointercancel={handleBackdropPointerCancel}
@@ -267,12 +276,15 @@
   aria-modal="true"
   tabindex="-1"
 >
-  <div class="rounded-2xl p-6 w-[min(72rem,calc(100vw-1.5rem))] h-[min(90vh,48rem)] shadow-2xl overflow-hidden flex flex-col not-dark:bg-white dark:bg-neutral-800">
-    <h2 class="text-lg font-semibold mb-4 not-dark:text-neutral-800 dark:text-neutral-100">
+  <div class={[
+    'flex flex-col overflow-hidden rounded-xl p-3 text-compact shadow-2xl not-dark:bg-white dark:bg-neutral-800 sm:p-4',
+    isEditingSite ? 'w-fit max-w-full max-h-full' : 'site-editor-wide w-full max-w-5xl',
+  ]}>
+    <h2 class="mb-3 shrink-0 text-base leading-5 font-semibold not-dark:text-neutral-800 dark:text-neutral-100">
       {isEdit ? $t(editingFolder ? 'folder.editFolder' : 'site.edit') : $t(entryType === 'folder' ? 'site.newFolder' : 'site.add')}
     </h2>
 
-    <form onsubmit={handleSubmit} class="min-h-0 flex flex-1 flex-col gap-4">
+    <form onsubmit={handleSubmit} class="min-h-0 flex flex-1 flex-col gap-3">
       {#if allowFolder && !isEdit}
         <Tabs
           value={entryType}
@@ -285,15 +297,15 @@
         />
       {/if}
 
-      <div class="min-h-0 flex-1 overflow-hidden">
+      <div class={['min-h-0 flex-1', isEditingSite ? 'overflow-y-auto overscroll-contain' : 'overflow-hidden']}>
         {#if entryType === 'folder'}
           <FolderForm bind:this={folderForm} folder={editingFolder ? site : null} {folderId} {siteTree} {dark} />
         {:else}
-        <div class="grid h-full min-h-0 gap-6 lg:grid-cols-2">
-          <div class="h-full min-h-0 overflow-y-auto pl-1 pr-1 space-y-3">
+        <div class={showBrowserTabsPanel ? 'grid h-full min-h-0 gap-4 lg:grid-cols-2' : undefined}>
+          <div class={['px-1 space-y-2.5', showBrowserTabsPanel && 'h-full min-h-0 overflow-y-auto']}>
 
             <div>
-              <label class="block text-sm mb-1 not-dark:text-neutral-600 dark:text-neutral-400" for="site-url">{$t('site.url')}</label>
+              <label class="mb-1 block {labelClass}" for="site-url">{$t('site.url')}</label>
               <input
                 id="site-url"
                 type="text"
@@ -302,13 +314,13 @@
                 disabled={useBatchTabs}
                 placeholder={$t('site.urlPh')}
                 aria-describedby="site-url-hint"
-                class="w-full px-3 py-2 border rounded-lg focus:outline-none focus:ring-2 disabled:cursor-not-allowed not-dark:bg-white not-dark:border-neutral-300 not-dark:focus:ring-neutral-800 not-dark:disabled:bg-neutral-100 not-dark:disabled:text-neutral-400 dark:bg-neutral-700 dark:border-neutral-600 dark:text-white dark:focus:ring-neutral-400 dark:disabled:bg-neutral-800 dark:disabled:text-neutral-500"
+                class={siteInputClass}
               />
               <p id="site-url-hint" class="mt-1 text-xs not-dark:text-neutral-500 dark:text-neutral-400">{$t('site.urlHint')}</p>
             </div>
 
             <div>
-              <label class="block text-sm mb-1 not-dark:text-neutral-600 dark:text-neutral-400" for="site-name">{$t('site.name')}</label>
+              <label class="mb-1 block {labelClass}" for="site-name">{$t('site.name')}</label>
               <input
                 id="site-name"
                 type="text"
@@ -319,28 +331,27 @@
                 }}
                 disabled={useBatchTabs}
                 placeholder={$t('site.namePh')}
-                class="w-full px-3 py-2 border rounded-lg focus:outline-none focus:ring-2 disabled:cursor-not-allowed not-dark:bg-white not-dark:border-neutral-300 not-dark:focus:ring-neutral-800 not-dark:disabled:bg-neutral-100 not-dark:disabled:text-neutral-400 dark:bg-neutral-700 dark:border-neutral-600 dark:text-white dark:focus:ring-neutral-400 dark:disabled:bg-neutral-800 dark:disabled:text-neutral-500"
+                class={siteInputClass}
               />
             </div>
 
               {#if !useBatchTabs}
                 <div>
-                <span class="block text-sm mb-2 not-dark:text-neutral-600 dark:text-neutral-400">{$t('site.icon')}</span>
+                <span class="mb-1.5 block {labelClass}">{$t('site.icon')}</span>
 
                 {#if hasUrl}
-                  <div class="flex flex-wrap gap-3 mb-2">
+                  <div class="mb-2 flex flex-wrap gap-2">
                     {#each pickableSourceKeys as key}
                       <button
                         type="button"
-                        class="flex flex-col items-center gap-1.5 p-2.5 rounded-lg border-2 transition-all w-22 {activeSource === key
-                          ? 'not-dark:border-neutral-800 not-dark:bg-neutral-100 dark:border-white dark:bg-white/10'
-                          : 'not-dark:border-neutral-200 not-dark:hover:border-neutral-300 not-dark:bg-neutral-50 dark:border-neutral-600 dark:hover:border-neutral-500 dark:bg-neutral-700/50'}"
+                        class="{iconOptionClass(activeSource === key)}"
+                        aria-pressed={activeSource === key}
                         onclick={() => selectSource(key)}
                       >
                         <img
                           src={key === 'auto' ? (autoPreview || getFaviconBySource(fullUrl, key)) : getFaviconBySource(fullUrl, key)}
                           alt=""
-                          class="w-12 h-12"
+                          class="size-9 object-contain"
                           style="border-radius: {iconRadius}%"
                           onload={(event) => event.currentTarget.classList.remove('opacity-20')}
                           onerror={(event) => event.currentTarget.classList.add('opacity-20')}
@@ -351,15 +362,18 @@
 
                     <button
                       type="button"
-                      class="flex flex-col items-center gap-1.5 p-2.5 rounded-lg border-2 transition-all w-22 {iconSource === 'custom'
-                        ? 'not-dark:border-neutral-800 not-dark:bg-neutral-100 dark:border-white dark:bg-white/10'
-                        : 'not-dark:border-neutral-200 not-dark:hover:border-neutral-300 not-dark:bg-neutral-50 dark:border-neutral-600 dark:hover:border-neutral-500 dark:bg-neutral-700/50'}"
+                      class={iconOptionClass(iconSource === 'custom')}
+                      aria-pressed={iconSource === 'custom'}
                       onclick={() => { iconSource = 'custom' }}
                     >
                       {#if customIcon}
-                        <img src={customIcon} alt="" class="w-12 h-12" style="border-radius: {iconRadius}%" />
+                        <img src={customIcon} alt="" class="size-9 object-contain" style="border-radius: {iconRadius}%" />
                       {:else}
-                        <span class="w-12 h-12 flex items-center justify-center text-xl not-dark:text-neutral-400 dark:text-neutral-500">📁</span>
+                        <span class="flex size-9 items-center justify-center not-dark:text-neutral-400 dark:text-neutral-500" aria-hidden="true">
+                          <svg class="size-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <path d="M4 20h16a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.93a2 2 0 0 1-1.66-.9l-.82-1.2A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2Z" />
+                          </svg>
+                        </span>
                       {/if}
                       <span class="text-2xs truncate w-full text-center not-dark:text-neutral-500 dark:text-neutral-400">{$t('site.iconCustom')}</span>
                     </button>
@@ -367,12 +381,12 @@
                 {/if}
 
                 {#if iconSource === 'custom'}
-                  <div class="space-y-2 p-3 rounded-lg not-dark:bg-neutral-50 dark:bg-neutral-700/50">
-                    <div class="flex items-center gap-3">
+                  <div class="space-y-2 rounded-lg p-2 not-dark:bg-neutral-50 dark:bg-neutral-700/50">
+                    <div class="flex items-center gap-2">
                       {#if customIcon}
-                        <img src={customIcon} alt="" class="w-8 h-8 rounded shrink-0" />
+                        <img src={customIcon} alt="" class="size-7 shrink-0 rounded object-contain" />
                       {/if}
-                      <div class="flex-1">
+                      <div class="min-w-0 flex-1">
                         <span class="text-xs not-dark:text-neutral-500 dark:text-neutral-400">{$t('site.iconLight')}</span>
                         <input
                           type="file"
@@ -389,11 +403,11 @@
                     </label>
 
                     {#if separateDark}
-                      <div class="flex items-center gap-3">
+                      <div class="flex items-center gap-2">
                         {#if customIconDark}
-                          <img src={customIconDark} alt="" class="w-8 h-8 rounded shrink-0" />
+                          <img src={customIconDark} alt="" class="size-7 shrink-0 rounded object-contain" />
                         {/if}
-                        <div class="flex-1">
+                        <div class="min-w-0 flex-1">
                           <span class="text-xs not-dark:text-neutral-500 dark:text-neutral-400">{$t('site.iconDark')}</span>
                           <input
                             type="file"
@@ -407,10 +421,10 @@
                   </div>
                 {/if}
 
-                <div class="flex items-center gap-3 mt-2">
+                <div class="mt-2 flex min-h-6 items-center gap-2">
                   <span class="text-xs shrink-0 not-dark:text-neutral-500 dark:text-neutral-400">{$t('site.iconRadius')}</span>
-                  <input type="range" min="0" max="50" step="1" bind:value={iconRadius} class="flex-1" />
-                  <span class="text-xs w-8 text-right not-dark:text-neutral-500 dark:text-neutral-400">{iconRadius}%</span>
+                  <input type="range" min="0" max="50" step="1" bind:value={iconRadius} class="min-w-0 flex-1" />
+                  <span class="w-7 shrink-0 text-right text-xs tabular-nums not-dark:text-neutral-500 dark:text-neutral-400">{iconRadius}%</span>
                 </div>
                 </div>
               {/if}
@@ -445,7 +459,7 @@
                   type="text"
                   bind:value={tabSearch}
                   placeholder={$t('site.currentTabsSearch')}
-                  class="w-full px-3 py-2 border rounded-lg text-sm focus:outline-none focus:ring-2 not-dark:bg-white not-dark:border-neutral-300 not-dark:focus:ring-neutral-800 not-dark:placeholder:text-neutral-400 dark:bg-neutral-700 dark:border-neutral-600 dark:text-white dark:focus:ring-neutral-400 dark:placeholder:text-neutral-500"
+                  class="{inputClass} not-dark:placeholder:text-neutral-400 dark:placeholder:text-neutral-500"
                 />
               {/if}
 
@@ -541,16 +555,16 @@
         {/if}
       </div>
 
-      <div class="flex justify-end gap-3 pt-2">
+      <div class="flex shrink-0 justify-end gap-2 pt-1">
         <button
           type="button"
-          class="px-4 py-2 rounded-lg not-dark:text-neutral-600 not-dark:hover:bg-neutral-100 dark:text-neutral-200 dark:hover:bg-neutral-700"
+          class="{actionClass} not-dark:text-neutral-600 not-dark:hover:bg-neutral-100 dark:text-neutral-200 dark:hover:bg-neutral-700"
           onclick={() => onclose?.()}
         >{$t('site.cancel')}</button>
         <button
           type="submit"
           disabled={entryType === 'site' && !canSaveSite}
-          class="px-4 py-2 rounded-lg disabled:cursor-not-allowed disabled:opacity-50 not-dark:bg-neutral-800 not-dark:text-white not-dark:enabled:hover:bg-neutral-700 dark:bg-white dark:text-black dark:enabled:hover:bg-neutral-200"
+          class="{actionClass} disabled:cursor-not-allowed disabled:opacity-50 not-dark:bg-neutral-800 not-dark:text-white not-dark:enabled:hover:bg-neutral-700 dark:bg-white dark:text-black dark:enabled:hover:bg-neutral-200"
         >{$t('site.save')}</button>
       </div>
     </form>

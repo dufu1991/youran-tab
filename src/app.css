@@ -67,6 +67,16 @@
 }
 
 @layer components {
+  .site-editor-wide {
+    height: min(90dvh, 42rem);
+  }
+
+  .context-menu-panel {
+    min-width: min(10rem, calc(100vw - 16px));
+    max-width: min(16rem, calc(100vw - 16px));
+    max-height: calc(100dvh - 16px);
+  }
+
   /* 编辑模式下把网站拖到文件夹中间时，文件夹轻微放大并显示虚线框，表示松手会放进去；各主题共用 */
   [data-drop-into="true"] {
     outline: 2px dashed currentColor;
@@ -82,14 +92,14 @@
   }
 
   .settings-panel {
-    width: 336px;
-    max-width: calc(100vw - 32px);
-    max-height: 80vh;
+    width: 20rem;
+    max-width: calc(100% - 2rem);
+    max-height: min(80dvh, calc(100dvh - 4.5rem));
   }
 
   .settings-separated > * + * {
-    margin-top: 8px;
-    padding-top: 8px;
+    margin-top: 6px;
+    padding-top: 6px;
     border-top: 1px solid #e5e5e5;
   }
 
@@ -105,17 +115,15 @@
 
   .settings-disclosure-summary {
     display: flex;
-    min-height: 36px;
+    min-height: 1.75rem;
     cursor: pointer;
     list-style: none;
     align-items: center;
     justify-content: space-between;
     gap: 8px;
-    padding: 8px;
+    padding: 4px 8px;
     border-radius: 6px;
     background: #f5f5f5;
-    font-size: 12px;
-    line-height: 16px;
     font-weight: 500;
     transition: background-color 160ms ease, color 160ms ease, box-shadow 160ms ease;
   }
@@ -237,14 +245,12 @@
   .settings-segmented-button {
     display: flex;
     min-width: 0;
-    min-height: 32px;
+    min-height: 1.75rem;
     align-items: center;
     justify-content: center;
-    padding: 6px 8px;
+    padding: 4px 2px;
     border-radius: 6px;
     text-align: center;
-    font-size: 12px;
-    line-height: 16px;
     white-space: normal;
     overflow-wrap: anywhere;
     transition: background-color 160ms ease, color 160ms ease, box-shadow 160ms ease, transform 100ms ease;

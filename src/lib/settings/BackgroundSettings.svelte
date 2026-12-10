@@ -113,7 +113,7 @@
 </script>
 
 {#snippet presetGrid(kind)}
-  <div class="space-y-2">
+  <div class="space-y-1.5">
     <div class="grid grid-cols-6 gap-1.5">
       {#each kind.items as item, index (index)}
         <div class="relative group">
@@ -161,7 +161,7 @@
     {/if}
 
     {#if $bgConfig.type === 'image'}
-      <div class="space-y-2">
+      <div class="space-y-1.5">
         <div class="grid grid-cols-6 gap-1.5">
           {#each $bgImageUrls as url, index (url)}
             <div class="relative group">
@@ -209,7 +209,7 @@
             {@const selected = isRandomScopeSelected(scope)}
             <button
               type="button"
-              class="flex items-center gap-1.5 px-2 py-1.5 {optionRowClass(selected)}"
+              class="flex items-center gap-1.5 px-2 py-1 {optionRowClass(selected)}"
               onclick={() => toggleRandomScope(scope)}
               aria-pressed={selected}
             >

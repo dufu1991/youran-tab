@@ -81,6 +81,12 @@
 
 <svelte:window bind:innerHeight={viewportH} />
 
+{#snippet menuArrow(className = '')}
+  <svg class="size-3.5 shrink-0 {className}" style:color={arrowColor} viewBox="0 0 14 14" fill="currentColor" aria-hidden="true">
+    <path d="M3 2.5v9l8-4.5Z" />
+  </svg>
+{/snippet}
+
 <div class="pixel-page w-full h-full overflow-x-hidden overflow-y-auto flex flex-col items-center {alignClass}"
   style="{$resolvedBgStyle ? $resolvedBgStyle : `background: ${pageBg}`}">
 
@@ -245,11 +251,7 @@
                 onclick={(e) => { e.preventDefault(); e.stopPropagation(); ondelete?.(site.id) }}>{$t('site.delete')}</button>
             </div>
           {:else}
-            <span class="pixel-arrow" style="
-              color: {arrowColor};
-              font-size: 14px;
-              flex-shrink: 0;
-            ">&#x25B6;</span>
+            {@render menuArrow('pixel-arrow')}
           {/if}
         </a>
       {/each}
@@ -284,7 +286,7 @@
           ">+</span>
           <span style="margin-left: 10px;">{$t('site.add')}</span>
           <span style="flex: 1;"></span>
-          <span style="color: {arrowColor}; font-size: 14px;">&#x25B6;</span>
+          {@render menuArrow()}
         </button>
       {/if}
     </div>

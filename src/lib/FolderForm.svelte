@@ -279,45 +279,46 @@
     }
   }
 
-  const labelClass = $derived(`text-sm not-dark:text-neutral-600 dark:text-neutral-400`)
+  const labelClass = 'text-xs not-dark:text-neutral-600 dark:text-neutral-400'
   const mutedClass = 'not-dark:text-neutral-400 dark:text-neutral-500'
-  const hintClass = $derived(`text-xs leading-5 not-dark:text-neutral-500 dark:text-neutral-400`)
-  const inputClass = $derived(`w-full px-3 py-2 border rounded-lg text-sm focus:outline-none focus:ring-2 not-dark:bg-white not-dark:border-neutral-300 not-dark:focus:ring-neutral-800 not-dark:placeholder:text-neutral-400 dark:bg-neutral-700 dark:border-neutral-600 dark:text-white dark:focus:ring-neutral-400 dark:placeholder:text-neutral-500`)
+  const hintClass = 'text-xs leading-4 not-dark:text-neutral-500 dark:text-neutral-400'
+  const inputClass = 'w-full min-h-8 rounded-md border px-2.5 py-1.5 text-compact leading-4 focus:outline-none focus:ring-2 not-dark:bg-white not-dark:border-neutral-300 not-dark:focus:ring-neutral-800 not-dark:placeholder:text-neutral-400 dark:bg-neutral-700 dark:border-neutral-600 dark:text-white dark:focus:ring-neutral-400 dark:placeholder:text-neutral-500'
   const rowHoverClass = 'not-dark:hover:bg-black/4 dark:hover:bg-white/6'
+  const pickerRowClass = `flex w-full min-h-7 items-center gap-2 rounded-md px-2 py-1 text-left transition-colors ${rowHoverClass}`
 </script>
 
 {#snippet checkMark(state)}
   <span
-    class="w-4 h-4 rounded border flex items-center justify-center shrink-0 transition-colors
+    class="flex size-3.5 shrink-0 items-center justify-center rounded-sm border transition-colors
       {state === 'none'
         ? 'not-dark:border-neutral-300 not-dark:bg-white dark:border-neutral-500'
         : 'not-dark:bg-neutral-800 not-dark:border-neutral-800 not-dark:text-white dark:bg-white dark:border-white dark:text-black'}"
     aria-hidden="true"
   >
     {#if state === 'all'}
-      <svg class="w-3 h-3" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12" /></svg>
+      <svg class="size-2.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12" /></svg>
     {:else if state === 'partial'}
-      <svg class="w-3 h-3" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round"><path d="M6 12h12" /></svg>
+      <svg class="size-2.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round"><path d="M6 12h12" /></svg>
     {/if}
   </span>
 {/snippet}
 
 {#snippet tabIcon(favIconUrl)}
   {#if favIconUrl}
-    <img src={favIconUrl} alt="" class="w-5 h-5 rounded shrink-0 object-contain" />
+    <img src={favIconUrl} alt="" class="size-4 shrink-0 rounded-sm object-contain" />
   {:else}
-    <span class="w-5 h-5 rounded shrink-0 not-dark:bg-neutral-200 dark:bg-neutral-700"></span>
+    <span class="size-4 shrink-0 rounded-sm not-dark:bg-neutral-200 dark:bg-neutral-700"></span>
   {/if}
 {/snippet}
 
 {#snippet siteIcon(site, favIconUrl)}
   {#if favIconUrl}
-    <img src={favIconUrl} alt="" class="w-5 h-5 rounded shrink-0 object-contain" />
+    <img src={favIconUrl} alt="" class="size-4 shrink-0 rounded-sm object-contain" />
   {:else}
     <img
       src={resolveSiteIcon(site, dark)}
       alt=""
-      class="w-5 h-5 shrink-0 object-contain"
+      class="size-4 shrink-0 object-contain"
       style="border-radius: {site.iconRadius ?? 4}%"
       onload={(event) => handleIconLoad(event, site)}
       onerror={(event) => { if (site.iconSource !== 'custom') event.currentTarget.src = getFaviconFallback(site.url) }}
@@ -325,12 +326,12 @@
   {/if}
 {/snippet}
 
-<div class="grid h-full min-h-0 gap-6 lg:grid-cols-2">
+<div class="grid h-full min-h-0 gap-4 lg:grid-cols-2">
   <!-- 左侧：外观与文件夹内容 -->
-  <div class="h-full min-h-0 flex flex-col gap-4 overflow-y-auto px-1">
-    <div class="flex items-center gap-4">
-      <div class="w-20 h-20 shrink-0 rounded-2xl flex items-center justify-center not-dark:bg-neutral-100 dark:bg-neutral-900/50">
-        <FolderGlyph folder={preview} size={48} />
+  <div class="flex h-full min-h-0 flex-col gap-3 overflow-y-auto px-1">
+    <div class="flex items-center gap-3">
+      <div class="flex size-16 shrink-0 items-center justify-center rounded-xl not-dark:bg-neutral-100 dark:bg-neutral-900/50">
+        <FolderGlyph folder={preview} size={40} />
       </div>
       <div class="flex-1 min-w-0">
         <label class="block mb-1 {labelClass}" for="folder-name">{$t('site.name')}</label>
@@ -354,7 +355,7 @@
       </div>
     </div>
 
-    <div class="space-y-2.5">
+    <div class="space-y-2">
       <span class="block {labelClass}">{$t('site.folderIconMode')}</span>
       <Tabs
         value={folderIconType}
@@ -370,7 +371,7 @@
       />
 
       {#if folderIconType === 'custom'}
-        <div class="p-3 rounded-lg not-dark:bg-neutral-50 dark:bg-neutral-700/50">
+        <div class="rounded-lg p-2 not-dark:bg-neutral-50 dark:bg-neutral-700/50">
           <input
             type="file"
             accept="image/*"
@@ -382,13 +383,13 @@
       {/if}
 
       {#if folderIconType === 'svg'}
-        <div class="p-3 rounded-lg not-dark:bg-neutral-50 dark:bg-neutral-700/50">
+        <div class="rounded-lg p-2 not-dark:bg-neutral-50 dark:bg-neutral-700/50">
           <textarea
             value={folderSvgMarkup}
             oninput={handleSvgInput}
             placeholder={$t('site.folderIconSvgPlaceholder')}
             rows="4"
-            class="{inputClass} block resize-y text-xs leading-5"
+            class="{inputClass} block resize-y"
           ></textarea>
           <p class="mt-2 {hintClass}">
             {$t('site.folderIconSvgSources')}
@@ -400,43 +401,45 @@
       {/if}
 
       <!-- 只显示对当前图标类型生效的外观设置；宫格和堆叠直接展示网站图标，不使用背景 -->
-      <div class="space-y-2.5">
+      <div class="space-y-2">
         {#if !showsSiteIcons}
-          <div class="flex items-center justify-between gap-3">
+          <div class="flex items-center justify-between gap-2">
             <span class={labelClass}>{$t('site.folderShowBackground')}</span>
-            <div class="flex items-center gap-3">
+            <div class="flex shrink-0 items-center gap-2">
               {#if folderShowBackground}
-                <input type="color" bind:value={folderBgColor} aria-label={$t('site.folderBgColor')} class="w-8 h-6 rounded border-0 bg-transparent p-0 cursor-pointer" />
+                <input type="color" bind:value={folderBgColor} aria-label={$t('site.folderBgColor')} class="h-6 w-7 cursor-pointer rounded border-0 bg-transparent p-0" />
               {/if}
               <button
                 type="button"
-                class="relative w-9 h-5 rounded-full transition-colors {folderShowBackground ? 'not-dark:bg-neutral-800 dark:bg-neutral-300' : 'not-dark:bg-neutral-300 dark:bg-neutral-600'}"
+                class="flex h-7 cursor-pointer items-center rounded px-1"
                 onclick={() => folderShowBackground = !folderShowBackground}
                 role="switch"
                 aria-checked={folderShowBackground}
                 aria-label={$t('site.folderShowBackground')}
               >
-                <span class="absolute top-0.5 left-0.5 w-4 h-4 rounded-full transition-transform {folderShowBackground ? 'translate-x-4 ' + 'not-dark:bg-white dark:bg-neutral-900' : 'bg-white'}"></span>
+                <span class="relative h-4 w-7 rounded-full transition-colors {folderShowBackground ? 'not-dark:bg-neutral-800 dark:bg-neutral-300' : 'not-dark:bg-neutral-300 dark:bg-neutral-600'}" aria-hidden="true">
+                  <span class="absolute left-0.5 top-0.5 size-3 rounded-full transition-transform {folderShowBackground ? 'translate-x-3 bg-white dark:bg-neutral-900' : 'bg-white'}"></span>
+                </span>
               </button>
             </div>
           </div>
           {#if folderShowBackground}
-            <div class="flex items-center gap-3">
+            <div class="flex min-h-6 items-center gap-2">
               <span class="shrink-0 w-20 {labelClass}">{$t('site.folderRadius')}</span>
-              <input type="range" min="8" max="40" step="1" bind:value={folderRadius} class="flex-1" />
-              <span class="w-10 text-right text-xs {mutedClass}">{folderRadius}px</span>
+              <input type="range" min="8" max="40" step="1" bind:value={folderRadius} class="min-w-0 flex-1" />
+              <span class="w-8 shrink-0 text-right text-xs tabular-nums {mutedClass}">{folderRadius}px</span>
             </div>
           {/if}
         {/if}
-        <div class="flex items-center gap-3">
+        <div class="flex min-h-6 items-center gap-2">
           <span class="shrink-0 w-20 {labelClass}">{$t('site.folderIconScale')}</span>
-          <input type="range" min="50" max="100" step="1" bind:value={folderIconScale} class="flex-1" />
-          <span class="w-10 text-right text-xs {mutedClass}">{folderIconScale}%</span>
+          <input type="range" min="50" max="100" step="1" bind:value={folderIconScale} class="min-w-0 flex-1" />
+          <span class="w-8 shrink-0 text-right text-xs tabular-nums {mutedClass}">{folderIconScale}%</span>
         </div>
       </div>
     </div>
 
-    <div class="flex-1 min-h-48 flex flex-col">
+    <div class="flex min-h-32 flex-1 flex-col">
       <div class="flex items-baseline justify-between mb-1">
         <span class={labelClass}>{$t('site.folderContents')}</span>
         <span class="text-xs {mutedClass}">{$t('site.folderSiteCount', entries.length)}</span>
@@ -446,14 +449,14 @@
       {/if}
 
       {#if entries.length === 0}
-        <div class="flex-1 rounded-lg border border-dashed px-4 py-6 flex items-center justify-center text-center text-sm not-dark:border-neutral-200 not-dark:text-neutral-500 dark:border-neutral-600 dark:text-neutral-400">
+        <div class="flex flex-1 items-center justify-center rounded-lg border border-dashed px-3 py-4 text-center text-xs not-dark:border-neutral-200 not-dark:text-neutral-500 dark:border-neutral-600 dark:text-neutral-400">
           {$t('site.folderContentsEmpty')}
         </div>
       {:else}
         <ul class="rounded-lg border p-1 space-y-0.5 not-dark:border-neutral-200 dark:border-neutral-700">
           {#each entries as entry, index (entry.key)}
             <li
-              class="group flex items-center gap-2.5 rounded-md px-2 py-1.5 transition-colors cursor-grab active:cursor-grabbing {rowHoverClass}
+              class="group flex cursor-grab items-center gap-2 rounded-md px-2 py-1 transition-colors active:cursor-grabbing {rowHoverClass}
                 {dragIndex === index ? 'opacity-40' : ''}
                 {dragOverIndex === index && dragIndex !== index ? 'ring-1 not-dark:ring-neutral-800/50 dark:ring-white/60' : ''}"
               draggable="true"
@@ -466,9 +469,9 @@
                 <circle cx="9" cy="6" r="1.6" /><circle cx="15" cy="6" r="1.6" /><circle cx="9" cy="12" r="1.6" /><circle cx="15" cy="12" r="1.6" /><circle cx="9" cy="18" r="1.6" /><circle cx="15" cy="18" r="1.6" />
               </svg>
               {@render siteIcon(entry.site, entry.favIconUrl)}
-              <span class="flex-1 min-w-0 truncate text-sm not-dark:text-neutral-800 dark:text-neutral-200">{entry.site.name}</span>
+              <span class="min-w-0 flex-1 truncate text-compact not-dark:text-neutral-800 dark:text-neutral-200">{entry.site.name}</span>
               {#if index < coverCount}
-                <span class="shrink-0 rounded px-1.5 py-0.5 text-xs not-dark:bg-neutral-100 not-dark:text-neutral-500 dark:bg-white/10 dark:text-neutral-300">{$t('site.folderCover')}</span>
+                <span class="shrink-0 rounded px-1.5 py-0.5 text-caption not-dark:bg-neutral-100 not-dark:text-neutral-500 dark:bg-white/10 dark:text-neutral-300">{$t('site.folderCover')}</span>
               {/if}
               <button
                 type="button"
@@ -487,7 +490,7 @@
   </div>
 
   <!-- 右侧：从已有网站或当前标签页挑选 -->
-  <div class="h-full min-h-0 rounded-2xl border p-4 flex flex-col gap-3 not-dark:border-neutral-200 not-dark:bg-neutral-50/70 dark:border-neutral-700 dark:bg-neutral-900/30">
+  <div class="flex h-full min-h-0 flex-col gap-2 rounded-xl border p-3 not-dark:border-neutral-200 not-dark:bg-neutral-50/70 dark:border-neutral-700 dark:bg-neutral-900/30">
     <Tabs
       value={pickerSource}
       {dark}
@@ -502,18 +505,18 @@
     <div class="min-h-0 flex-1 overflow-y-auto overscroll-contain rounded-lg border p-1 not-dark:border-neutral-200 not-dark:bg-white dark:border-neutral-700 dark:bg-neutral-900/20">
       {#if pickerSource === 'sites'}
         {#if filteredSites.length === 0}
-          <p class="px-3 py-6 text-center text-sm {mutedClass}">{$t('site.folderPickEmpty')}</p>
+          <p class="px-2 py-4 text-center text-xs {mutedClass}">{$t('site.folderPickEmpty')}</p>
         {:else}
           {#each filteredSites as source, index (`${index}:${source.site.id}`)}
             <button
               type="button"
-              class="w-full flex items-center gap-2.5 rounded-md px-2 py-1.5 text-left transition-colors {rowHoverClass}"
+              class={pickerRowClass}
               aria-pressed={entryKeys.has(source.site.id)}
               onclick={() => toggleSite(source.site)}
             >
               {@render checkMark(entryKeys.has(source.site.id) ? 'all' : 'none')}
               {@render siteIcon(source.site, '')}
-              <span class="flex-1 min-w-0 truncate text-sm not-dark:text-neutral-800 dark:text-neutral-200">{source.site.name}</span>
+              <span class="min-w-0 flex-1 truncate text-compact not-dark:text-neutral-800 dark:text-neutral-200">{source.site.name}</span>
               {#if source.folderName}
                 <span class="shrink-0 max-w-40 truncate text-xs {mutedClass}">{$t('site.folderInOther', source.folderName)}</span>
               {/if}
@@ -521,7 +524,7 @@
           {/each}
         {/if}
       {:else if filteredTabEntries.length === 0}
-        <p class="px-3 py-6 text-center text-sm {mutedClass}">{$t('site.currentTabsEmpty')}</p>
+        <p class="px-2 py-4 text-center text-xs {mutedClass}">{$t('site.currentTabsEmpty')}</p>
       {:else}
         {#each filteredTabEntries as entry (entry.id)}
           {#if entry.type === 'group'}
@@ -530,7 +533,7 @@
               <div class="flex items-center rounded-md transition-colors {rowHoverClass}">
                 <button
                   type="button"
-                  class="shrink-0 pl-2 pr-1 py-1.5"
+                  class="flex min-h-7 shrink-0 items-center py-1 pl-2 pr-1"
                   aria-label={getGroupTitle(entry)}
                   aria-pressed={getGroupState(entry) === 'all'}
                   onclick={() => toggleGroup(entry)}
@@ -539,12 +542,12 @@
                 </button>
                 <button
                   type="button"
-                  class="flex-1 min-w-0 flex items-center gap-2.5 pl-1.5 pr-2 py-1.5 text-left"
+                  class="flex min-h-7 min-w-0 flex-1 items-center gap-2 py-1 pl-1.5 pr-2 text-left"
                   aria-expanded={isGroupExpanded(entry)}
                   onclick={() => toggleGroupExpanded(entry)}
                 >
                   <span class="w-2.5 h-2.5 rounded-full shrink-0" style="background-color: {TAB_GROUP_COLORS[entry.color] || TAB_GROUP_COLORS.grey};"></span>
-                  <span class="flex-1 min-w-0 truncate text-sm font-medium not-dark:text-neutral-900 dark:text-neutral-100">{getGroupTitle(entry)}</span>
+                  <span class="min-w-0 flex-1 truncate text-compact font-medium not-dark:text-neutral-900 dark:text-neutral-100">{getGroupTitle(entry)}</span>
                   <span class="shrink-0 text-xs {mutedClass}">
                     {getGroupSelectedCount(entry) > 0 ? `${getGroupSelectedCount(entry)} / ${getGroupTabs(entry).length}` : getGroupTabs(entry).length}
                   </span>
@@ -558,13 +561,13 @@
                 {#each entry.tabs as tab (tab.id)}
                   <button
                     type="button"
-                    class="w-full flex items-center gap-2.5 rounded-md px-2 py-1.5 text-left transition-colors {rowHoverClass}"
+                    class={pickerRowClass}
                     aria-pressed={entryKeys.has(tabKey(tab))}
                     onclick={() => toggleTab(tab)}
                   >
                     {@render checkMark(entryKeys.has(tabKey(tab)) ? 'all' : 'none')}
                     {@render tabIcon(tab.favIconUrl)}
-                    <span class="flex-1 min-w-0 truncate text-sm not-dark:text-neutral-800 dark:text-neutral-200">{tab.title}</span>
+                    <span class="min-w-0 flex-1 truncate text-compact not-dark:text-neutral-800 dark:text-neutral-200">{tab.title}</span>
                   </button>
                 {/each}
               </div>
@@ -573,13 +576,13 @@
           {:else}
             <button
               type="button"
-              class="w-full flex items-center gap-2.5 rounded-md px-2 py-1.5 text-left transition-colors {rowHoverClass}"
+              class={pickerRowClass}
               aria-pressed={entryKeys.has(tabKey(entry))}
               onclick={() => toggleTab(entry)}
             >
               {@render checkMark(entryKeys.has(tabKey(entry)) ? 'all' : 'none')}
               {@render tabIcon(entry.favIconUrl)}
-              <span class="flex-1 min-w-0 truncate text-sm not-dark:text-neutral-800 dark:text-neutral-200">{entry.title}</span>
+              <span class="min-w-0 flex-1 truncate text-compact not-dark:text-neutral-800 dark:text-neutral-200">{entry.title}</span>
             </button>
           {/if}
         {/each}

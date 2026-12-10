@@ -3,16 +3,18 @@
   let { label = '', checked = false, class: className = '', onchange } = $props()
 </script>
 
-<label class="flex items-center justify-between cursor-pointer {className}">
-  <span class="text-sm">{label}</span>
-  <button
-    type="button"
-    class="relative w-9 h-5 rounded-full transition-colors {checked ? 'bg-neutral-800 dark:bg-neutral-300' : 'bg-neutral-300 dark:bg-neutral-600'}"
-    onclick={() => onchange?.(!checked)}
-    role="switch"
-    aria-checked={checked}
-    aria-label={label}
+<button
+  type="button"
+  class="flex w-full min-h-6 items-center justify-between gap-2 cursor-pointer text-left {className}"
+  onclick={() => onchange?.(!checked)}
+  role="switch"
+  aria-checked={checked}
+>
+  <span>{label}</span>
+  <span
+    class="relative w-7 h-4 shrink-0 rounded-full transition-colors {checked ? 'bg-neutral-800 dark:bg-neutral-300' : 'bg-neutral-300 dark:bg-neutral-600'}"
+    aria-hidden="true"
   >
-    <span class="absolute top-0.5 left-0.5 w-4 h-4 rounded-full transition-transform {checked ? 'translate-x-4 bg-white dark:bg-neutral-900' : 'bg-white'}"></span>
-  </button>
-</label>
+    <span class="absolute top-0.5 left-0.5 size-3 rounded-full transition-transform {checked ? 'translate-x-3 bg-white dark:bg-neutral-900' : 'bg-white'}"></span>
+  </span>
+</button>

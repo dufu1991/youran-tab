@@ -43,6 +43,11 @@
   border-right-width: 1px;
 }
 
+body:has(> [data-onboarding-tour]) [data-onboarding="settings"] {
+  opacity: 1;
+  pointer-events: auto;
+}
+
 [data-onboarding-active="organize"] [data-onboarding-edit-actions] {
   opacity: 1;
 }

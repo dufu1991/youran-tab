@@ -36,7 +36,7 @@
 
 <div class="fixed inset-0 z-90" onclick={(event) => { if (event.target === event.currentTarget) $showSettings = false }} role="presentation">
   <div
-    class="settings-panel fixed bottom-14 right-4 z-91 rounded-xl shadow-2xl p-4 space-y-3 overflow-y-auto bg-white text-neutral-700 dark:bg-neutral-800 dark:text-neutral-200"
+    class="settings-panel fixed bottom-14 right-4 z-91 rounded-xl shadow-2xl p-3 space-y-2 overflow-y-auto bg-white text-xs text-neutral-700 dark:bg-neutral-800 dark:text-neutral-200"
     role="dialog"
     aria-label={$t('settings.open')}
     data-no-context-menu
@@ -68,7 +68,7 @@
         <label class="block {sectionTitleClass}" for="settings-language">{$t('settings.language')}</label>
         <select
           id="settings-language"
-          class="w-full px-2 py-1.5 rounded text-sm border bg-white border-neutral-200 dark:bg-neutral-700 dark:border-neutral-600 dark:text-neutral-200"
+          class="w-full min-h-7 px-2 py-1 rounded border bg-white border-neutral-200 dark:bg-neutral-700 dark:border-neutral-600 dark:text-neutral-200"
           value={$localeSetting}
           onchange={(event) => localeSetting.set(event.currentTarget.value)}
         >
@@ -104,17 +104,22 @@
     {/if}
 
     <hr class={dividerClass} />
-    <div class="space-y-2">
-      <div class="text-xs uppercase tracking-wider text-neutral-400">{$t('settings.update')}</div>
-      <div class="rounded-lg px-3 py-2 flex items-center justify-between gap-3 bg-neutral-50 dark:bg-neutral-700/50">
-        <p class="min-w-0 flex-1 text-xs leading-5 whitespace-normal text-neutral-600 dark:text-neutral-300">
+    <div>
+      <div class={sectionTitleClass}>{$t('settings.update')}</div>
+      <div class="rounded-md px-2 py-1.5 flex items-center justify-between gap-2 bg-neutral-50 dark:bg-neutral-700/50">
+        <p class="min-w-0 flex-1 wrap-break-word text-neutral-600 dark:text-neutral-300">
           {$t('settings.updateCurrent', appVersion)}
         </p>
         <button
           type="button"
-          class="shrink-0 text-xs underline underline-offset-3 decoration-dotted transition-colors text-neutral-500 hover:text-neutral-800 dark:text-neutral-400 dark:hover:text-neutral-100"
+          class="max-w-1/2 shrink-0 wrap-break-word text-right underline underline-offset-3 decoration-dotted transition-colors text-neutral-500 hover:text-neutral-800 dark:text-neutral-400 dark:hover:text-neutral-100"
           onclick={openChangelog}
-        >{$t('settings.updateChangelog')} ↗</button>
+        >
+          {$t('settings.updateChangelog')}
+          <svg class="ms-0.5 inline-block size-3 align-text-bottom" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M15 3h6v6M10 14 21 3M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6" />
+          </svg>
+        </button>
       </div>
     </div>
 
