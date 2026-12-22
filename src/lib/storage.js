@@ -8,6 +8,8 @@
 export const LEGACY_KEY_PREFIX = 'newtab_'
 export const STORAGE_VERSION_KEY = 'youran_storage_version'
 export const STORAGE_VERSION = 1
+export const STORAGE_KEY_SITES = 'newtab_sites'
+export const STORAGE_KEY_CLICKS = 'newtab_clicks'
 
 // 0.5.0 开发期间的文件夹图标迁移标记直接写入了字符串，不是 JSON，需要原样保留
 const RAW_STRING_KEYS = ['newtab_folder_icon_migration']
@@ -19,6 +21,7 @@ let cache = null
 let initialKeys
 // 本页面发出、尚未收到 onChanged 回执的写入次数，回执到达前忽略该键的变化，避免拖动滑块时值被旧回执拉回
 const pendingWrites = new Map()
+const writeQueues = new Map()
 const listeners = new Map()
 
 // 解析 localStorage 中的文本：内容损坏时视为不存在，与旧版读取失败时使用默认值的表现一致
@@ -122,6 +125,43 @@ export const storageKeys = () => (cache ? [...cache.keys()] : Object.keys(localS
 // 首次运行判断使用应用各 store 写入默认值之前的存储快照
 export const initialStorageKeys = () => initialKeys ?? storageKeys()
 
+const updateCache = (key, value) => {
+  if (value === undefined) cache.delete(key)
+  else cache.set(key, value)
+}
+
+// 同一个键按顺序写入，缓存立即反映最新操作。只有实际写入成功的值才能用于回滚。
+const writeExtensionItem = async (key, value) => {
+  const queue = writeQueues.get(key) ?? { saved: cache.get(key) }
+  const previous = queue.task
+  const serialized = stableStringify(value)
+  if (stableStringify(cache.get(key)) === serialized) return previous
+  updateCache(key, value)
+
+  const write = async () => {
+    // 前一次写入失败时，目标值可能已经与持久化的值相同，此时不会有回执。
+    if (previous && stableStringify(queue.saved) === serialized) return
+    pendingWrites.set(key, (pendingWrites.get(key) || 0) + 1)
+    try {
+      if (value === undefined) await extensionApi.storage.local.remove(key)
+      else await extensionApi.storage.local.set({ [key]: value })
+      queue.saved = value
+    } catch (error) {
+      pendingWrites.set(key, pendingWrites.get(key) - 1)
+      if (queue.task === task) updateCache(key, queue.saved)
+      throw error
+    }
+  }
+  const task = previous ? previous.then(write, write) : Promise.resolve().then(write)
+  queue.task = task
+  writeQueues.set(key, queue)
+  try {
+    await task
+  } finally {
+    if (queue.task === task) writeQueues.delete(key)
+  }
+}
+
 // 写入值；内容没有变化时跳过，避免多个新标签页之间互相触发
 export const setItem = async (key, value) => {
   const text = JSON.stringify(value)
@@ -129,11 +169,7 @@ export const setItem = async (key, value) => {
     if (localStorage.getItem(key) !== text) localStorage.setItem(key, text)
     return
   }
-  const next = JSON.parse(text)
-  if (cache.has(key) && stableStringify(cache.get(key)) === stableStringify(next)) return
-  cache.set(key, next)
-  pendingWrites.set(key, (pendingWrites.get(key) || 0) + 1)
-  await extensionApi.storage.local.set({ [key]: next })
+  return writeExtensionItem(key, JSON.parse(text))
 }
 
 // 在多个新标签页同时启动时，只有第一个页面能写入一次性标记
@@ -152,10 +188,23 @@ export const removeItem = async (key) => {
     localStorage.removeItem(key)
     return
   }
-  if (!cache.has(key)) return
-  cache.delete(key)
-  pendingWrites.set(key, (pendingWrites.get(key) || 0) + 1)
-  await extensionApi.storage.local.remove(key)
+  return writeExtensionItem(key, undefined)
+}
+
+// undefined 表示删除。先等待全部写入，再提交目录变更。失败时只回滚本次仍生效的写入。
+export const saveChanges = async (changes, finalize) => {
+  const entries = Object.entries(changes).map(([key, value]) => ({ key, value, previous: getItem(key) }))
+  const save = (key, value) => value === undefined ? removeItem(key) : setItem(key, value)
+  const results = await Promise.allSettled(entries.map(({ key, value }) => save(key, value)))
+  const unchanged = ({ key, value }) => stableStringify(getItem(key)) === stableStringify(value)
+  if (results.every((result) => result.status === 'fulfilled') && entries.every(unchanged)) {
+    if (!finalize || await Promise.resolve().then(finalize).then(() => true, () => false)) return true
+  }
+  await Promise.allSettled(entries.map((entry, index) => {
+    if (results[index].status !== 'fulfilled' || !unchanged(entry)) return
+    return save(entry.key, entry.previous)
+  }))
+  return false
 }
 
 const handleLocalStorageEvent = (event) => {

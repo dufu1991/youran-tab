@@ -65,14 +65,12 @@ const createLocalStorage = (initial = {}) => {
 }
 
 const originalGlobals = { chrome: globalThis.chrome, localStorage: globalThis.localStorage, window: globalThis.window }
-let moduleIndex = 0
 
 // 每个用例加载一份全新的存储模块，模块内部的缓存互不影响
 const loadStorage = async (fake, legacy = {}) => {
   globalThis.chrome = fake?.api
   globalThis.localStorage = createLocalStorage(legacy)
-  moduleIndex += 1
-  const storage = await import(`./storage.js?case=${moduleIndex}`)
+  const storage = await import(`./storage.js?case=${crypto.randomUUID()}`)
   await storage.initStorage()
   return storage
 }
@@ -198,6 +196,112 @@ describe('initStorage', () => {
 })
 
 describe('扩展存储读写', () => {
+  test('等站点和点击次数都写入后才提交目录变更，延迟失败时撤销已写入的值', async () => {
+    const fake = createFakeExtension({ [STORAGE_VERSION_KEY]: 1, newtab_sites: [], newtab_clicks: {} })
+    const storage = await loadStorage(fake)
+    const area = fake.api.storage.local
+    const write = area.set
+    const gate = Promise.withResolvers()
+    area.set = async (items) => {
+      if (items.newtab_clicks) await gate.promise
+      await write(items)
+    }
+    const updates = { newtab_sites: [{ id: 'a' }], newtab_clicks: { a: 1 } }
+    let cleaned = false
+    const cleanup = async () => { cleaned = true }
+    const pending = storage.saveChanges(updates, cleanup)
+    await flush()
+    expect(fake.data.get('newtab_sites')).toEqual(updates.newtab_sites)
+    expect(cleaned).toBe(false)
+    gate.reject(Error('quota'))
+    expect(await pending).toBe(false)
+    expect(cleaned).toBe(false)
+    expect(fake.data.get('newtab_sites')).toEqual([])
+    expect(storage.getItem('newtab_clicks')).toEqual({})
+    area.set = write
+    expect(await storage.saveChanges(updates, cleanup)).toBe(true)
+    expect(cleaned).toBe(true)
+    expect(fake.data.get('newtab_clicks')).toEqual({ a: 1 })
+  })
+
+  test('重置时目录事务失败会还原已经删除的键和背景配置', async () => {
+    const bg = { imageFolders: [{ id: 'a' }] }
+    const fake = createFakeExtension({ [STORAGE_VERSION_KEY]: 1, newtab_theme: 'glass', newtab_bg: bg })
+    const storage = await loadStorage(fake)
+    const changes = { newtab_theme: undefined, newtab_bg: { imageFolders: [] } }
+    expect(await storage.saveChanges(changes, async () => { throw Error('IndexedDB') })).toBe(false)
+    expect(fake.data.get('newtab_theme')).toBe('glass')
+    expect(fake.data.get('newtab_bg')).toEqual(bg)
+    expect(await storage.saveChanges(changes)).toBe(true)
+    expect(fake.data.has('newtab_theme')).toBe(false)
+    expect(fake.data.get('newtab_bg')).toEqual(changes.newtab_bg)
+  })
+
+  test('连续写入失败后恢复最后一次成功值，重试必须真正写入', async () => {
+    const fake = createFakeExtension({ [STORAGE_VERSION_KEY]: 1, newtab_mode: 'auto' })
+    const storage = await loadStorage(fake)
+    const area = fake.api.storage.local
+    const write = area.set
+    area.set = async () => { throw Error('quota') }
+    const results = await Promise.allSettled([
+      storage.setItem('newtab_mode', 'dark'),
+      storage.setItem('newtab_mode', 'light'),
+    ])
+    expect(results.map(({ status }) => status)).toEqual(['rejected', 'rejected'])
+    expect(storage.getItem('newtab_mode')).toBe('auto')
+    area.set = write
+    await storage.setItem('newtab_mode', 'dark')
+    expect(fake.data.get('newtab_mode')).toBe('dark')
+    await fake.externalSet('newtab_mode', 'light')
+    expect(storage.getItem('newtab_mode')).toBe('light')
+  })
+
+  test('重复写入等待同一个结果，后续失败不会撤销已提交的值', async () => {
+    const fake = createFakeExtension({ [STORAGE_VERSION_KEY]: 1, newtab_mode: 'auto' })
+    const storage = await loadStorage(fake)
+    const area = fake.api.storage.local
+    const write = area.set
+    area.set = async (items) => {
+      if (items.newtab_mode === 'light') throw Error('quota')
+      await write(items)
+    }
+    const results = await Promise.allSettled([
+      storage.setItem('newtab_mode', 'dark'),
+      storage.setItem('newtab_mode', 'light'),
+      storage.setItem('newtab_mode', 'light'),
+    ])
+    expect(results.map(({ status }) => status)).toEqual(['fulfilled', 'rejected', 'rejected'])
+    expect(storage.getItem('newtab_mode')).toBe('dark')
+    expect(fake.data.get('newtab_mode')).toBe('dark')
+  })
+
+  test('连续操作回到原值时，前一次失败不应吞掉其他标签页的回执', async () => {
+    const fake = createFakeExtension({ [STORAGE_VERSION_KEY]: 1, newtab_mode: 'auto' })
+    const storage = await loadStorage(fake)
+    fake.api.storage.local.set = async () => { throw Error('quota') }
+    const results = await Promise.allSettled([
+      storage.setItem('newtab_mode', 'dark'),
+      storage.setItem('newtab_mode', 'auto'),
+    ])
+    expect(results.map(({ status }) => status)).toEqual(['rejected', 'fulfilled'])
+    await fake.externalSet('newtab_mode', 'light')
+    expect(storage.getItem('newtab_mode')).toBe('light')
+  })
+
+  test('写入失败后可重试相同设置，并继续接收其他页面的更新', async () => {
+    const fake = createFakeExtension({ [STORAGE_VERSION_KEY]: 1, newtab_mode: 'auto' })
+    const storage = await loadStorage(fake)
+    const write = fake.api.storage.local.set
+    fake.api.storage.local.set = async () => { throw Error('quota') }
+    await expect(storage.setItem('newtab_mode', 'dark')).rejects.toThrow('quota')
+    expect(storage.getItem('newtab_mode')).toBe('auto')
+    fake.api.storage.local.set = write
+    await storage.setItem('newtab_mode', 'dark')
+    expect(fake.data.get('newtab_mode')).toBe('dark')
+    await fake.externalSet('newtab_mode', 'light')
+    expect(storage.getItem('newtab_mode')).toBe('light')
+  })
+
   test('连续写入时，自己的回执不会把值拉回旧值', async () => {
     const fake = createFakeExtension({ [STORAGE_VERSION_KEY]: 1 })
     const storage = await loadStorage(fake)
