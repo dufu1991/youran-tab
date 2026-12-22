@@ -10,9 +10,8 @@
         clickCounts,
         bentoConfig,
         doSearch,
-        isDark,
         resolvedBgStyle,
-        bgIsLight,
+        bgIsUniform,
         searchPlaceholder,
     } from '../stores.js';
     import { countSites, isFolderItem, sumFolderClicks } from '../folders.js';
@@ -20,6 +19,7 @@
     import SiteSuggestions from '../SiteSuggestions.svelte';
     import EditModeToolbar from '../EditModeToolbar.svelte';
     import { createSiteDrag } from './siteDrag.svelte.js';
+    import { gridRects, insetTiles } from './bentoLayout.js';
 
     let { sites = [], dark = false, align = 'center', onadd, onedit, ondelete, onopenfolder } = $props();
 
@@ -144,16 +144,14 @@
     }
 
     let cfg = $derived($bentoConfig);
-    let cardBg = $derived(dark ? `rgba(255,255,255,${cfg.cardOpacity / 100})` : `rgba(255,255,255,${cfg.cardOpacity / 100})`);
-    let cardBorder = $derived(dark ? 'border:1px solid rgba(255,255,255,0.08)' : 'border:1px solid rgba(0,0,0,0.06)');
-    let cardStyle = $derived(
-        `background:${cardBg};backdrop-filter:blur(${cfg.cardBlur}px);-webkit-backdrop-filter:blur(${cfg.cardBlur}px);${cardBorder}`,
-    );
+    let blurCards = $derived(!$bgIsUniform && cfg.cardBlur > 0 && cfg.cardOpacity < 100);
     // 按容器实际宽度排布：窗口比设置宽度窄时随之收窄，避免磁贴超出右侧产生横向滚动
-    let treemapW = $state(0);
-    let layoutW = $derived(treemapW > 0 ? Math.min(cfg.width, treemapW) : cfg.width);
+    const clipId = $props.id();
+    let boardRect = $state.raw();
+    let layoutW = $derived(boardRect?.width || cfg.width);
     let containerH = $derived(layoutW * 0.6);
-    let layout = $derived(cfg.fixed ? [] : computeLayout(sites, initialCounts, layoutW, containerH));
+    let layout = $derived(cfg.fixed ? [] : insetTiles(computeLayout(sites, initialCounts, layoutW, containerH), cfg.gap));
+    let blurRects = $derived(cfg.fixed ? gridRects(sites.length, layoutW, cfg.cols, cfg.gap) : layout);
     let alignClass = $derived(align === 'center' ? 'justify-center-safe py-8' : align === 'bottom' ? 'justify-end-safe pt-8 pb-8' : 'justify-start pt-8 pb-8');
 </script>
 
@@ -166,12 +164,13 @@
         <EditModeToolbar hintKey={cfg.fixed ? 'settings.editModeHint' : 'site.bentoEditModeHint'} />
     {/if}
 
-    <div class="flex flex-col items-center {alignClass} flex-1 w-full px-8" style="max-width: {cfg.width + 64}px">
+    <div class="relative z-0 flex flex-col items-center {alignClass} flex-1 w-full px-8"
+        class:blur-cards={blurCards}
+        style="max-width: {cfg.width + 64}px; --card-blur: {cfg.cardBlur}px; --card-opacity: {cfg.cardOpacity / 100}; --card-radius: {cfg.radius}px">
         {#if $showSearchBar}
             <form data-onboarding="search" onsubmit={handleSearch} class="w-full flex justify-center" style="max-width: {cfg.width}px; margin-bottom: {cfg.gap}px">
                 <div
-                    class="flex items-center w-full transition-colors"
-                    style="border-radius: {cfg.radius}px; padding: 12px 20px; {cardStyle}"
+                    class="bento-card relative flex items-center w-full px-5 py-3 transition-colors"
                 >
                     <SearchTargetPicker class="mr-3" />
                     <SiteSuggestions input={searchInputEl} query={query} dark={false} />
@@ -203,126 +202,139 @@
             </form>
         {/if}
 
-        {#if cfg.fixed}
-            <!-- 固定等分网格 -->
-            <div
-                class="grid w-full"
-                style="max-width: {cfg.width}px;
-        grid-template-columns: repeat({cfg.cols}, minmax(0, 1fr)); gap: {cfg.gap}px;"
-            >
-                {#each sites as site, i (site.id)}
-                    <a
-                        href={isFolderItem(site) ? '#' : site.url}
-                        data-context-item={isFolderItem(site) ? 'folder' : 'site'}
-                        data-item-id={site.id}
-                        onclick={e => handleSiteClick(e, site)}
-                        draggable={$editMode}
-                        ondragstart={e => drag.start(e, i)}
-                        ondragover={e => drag.over(e, i)}
-                        ondrop={e => drag.drop(e, i)}
-                        ondragend={drag.end}
-                        data-drop-into={drag.isInto(i)}
-                        class="group relative flex flex-col items-center justify-center overflow-hidden transition-all aspect-square
-              {$editMode ? 'ring-1 cursor-grab ' + 'not-dark:ring-neutral-300 dark:ring-neutral-600' : ''}
-              {$editMode && drag.isTarget(i) ? 'ring-2 ' + 'not-dark:ring-neutral-800 dark:ring-white' : ''}"
-                        style="border-radius: {cfg.radius}px; {cardStyle}; {$editMode && drag.index === i ? 'opacity:0.4' : ''}"
-                    >
-                        {#if isFolderItem(site)}
-                            <FolderGlyph folder={site} size={cfg.iconSize} blurGridPlate={false} className="mb-1 group-hover:scale-110 transition-transform" />
-                        {:else}
-                            <SiteIcon site={site} class="mb-1 group-hover:scale-110 transition-transform" style="width: {cfg.iconSize}px; height: {cfg.iconSize}px; border-radius: {site.iconRadius ?? 4}%" />
-                        {/if}
-                        {#if $showSiteTitle}
-                            <span class="text-xs truncate max-w-9/10 text-black">{site.name}</span>
-                        {/if}
-                        {#if $editMode}
-                            <div class="absolute bottom-1.5 opacity-0 group-hover:opacity-100 flex gap-2 transition-opacity">
-                                <button
-                                    class="text-xs px-1.5 py-0.5 rounded
-                  not-dark:bg-neutral-100 not-dark:text-neutral-500 not-dark:hover:bg-neutral-200 dark:bg-neutral-700 dark:text-neutral-300 dark:hover:bg-neutral-600"
-                                    onclick={e => {
-                                        e.preventDefault();
-                                        e.stopPropagation();
-                                        onedit?.(site);
-                                    }}>{$t('site.editBtn')}</button
-                                >
-                                <button
-                                    class="text-xs px-1.5 py-0.5 rounded
-                  text-red-400 not-dark:bg-neutral-100 not-dark:hover:bg-red-50 dark:bg-neutral-700 dark:hover:bg-neutral-600"
-                                    onclick={e => {
-                                        e.preventDefault();
-                                        e.stopPropagation();
-                                        ondelete?.(site.id);
-                                    }}>{$t('site.delete')}</button
-                                >
-                            </div>
-                        {/if}
-                    </a>
-                {/each}
-                {#if $editMode}
-                    <button
-                        class="flex flex-col items-center justify-center transition-all aspect-square
-            not-dark:bg-white/50 not-dark:hover:bg-white not-dark:text-neutral-400 dark:bg-neutral-800/50 dark:hover:bg-neutral-800 dark:text-neutral-500"
-                        style="border-radius: {cfg.radius}px; border: 2px dashed {dark ? '#525252' : '#d4d4d4'};"
-                        onclick={() => onadd?.()}
-                    >
-                        <span class="text-2xl mb-1">+</span>
-                        <span class="text-xs">{$t('site.add')}</span>
-                    </button>
-                {/if}
-            </div>
-        {:else}
-            <!-- Treemap 布局 -->
-            <div data-onboarding="sites" class="relative w-full shrink-0" style="max-width: {cfg.width}px; height: {containerH}px;" bind:clientWidth={treemapW}>
-                {#each layout as tile (tile.id)}
-                    {@const gap = cfg.gap / 2}
-                    {@const iconSize = Math.max(20, Math.min(cfg.iconSize, Math.min(tile.w - cfg.gap, tile.h - cfg.gap) * 0.4))}
-                    {@const tileSite = sites.find(s => s.id === tile.id) || tile}
-                    <a
-                        href={tile.url}
-                        data-context-item={isFolderItem(tileSite) ? 'folder' : 'site'}
-                        data-item-id={tileSite.id}
-                        onclick={e => handleSiteClick(e, tileSite)}
-                        class="group absolute flex flex-col items-center justify-center overflow-hidden transition-all
-              {$editMode ? 'ring-1 ' + 'not-dark:ring-neutral-300 dark:ring-neutral-600' : ''}"
-                        style="left: {tile.x + gap}px; top: {tile.y + gap}px;
-              width: {tile.w - cfg.gap}px; height: {tile.h - cfg.gap}px;
-              border-radius: {cfg.radius}px; {cardStyle}"
-                    >
-                        {#if isFolderItem(tileSite)}
-                            <FolderGlyph folder={tileSite} size={iconSize} blurGridPlate={false} className="mb-1 group-hover:scale-110 transition-transform" />
-                        {:else}
-                            <SiteIcon site={tileSite} class="mb-1 group-hover:scale-110 transition-transform" style="width: {iconSize}px; height: {iconSize}px; border-radius: {tileSite.iconRadius ?? 4}%" />
-                        {/if}
-                        {#if $showSiteTitle && tile.h - cfg.gap > 60}
-                            <span class="text-xs truncate max-w-9/10 text-black">{tile.name}</span>
-                        {/if}
-                        {#if $editMode}
-                            <div data-onboarding-edit-actions class="absolute bottom-1.5 opacity-0 group-hover:opacity-100 flex gap-2 transition-opacity">
-                                <button
-                                    class="text-xs px-1.5 py-0.5 rounded
-                  not-dark:bg-neutral-100 not-dark:text-neutral-500 not-dark:hover:bg-neutral-200 dark:bg-neutral-700 dark:text-neutral-300 dark:hover:bg-neutral-600"
-                                    onclick={e => {
-                                        e.preventDefault();
-                                        e.stopPropagation();
-                                        onedit?.(tileSite);
-                                    }}>{$t('site.editBtn')}</button
-                                >
-                                <button
-                                    class="text-xs px-1.5 py-0.5 rounded
-                  text-red-400 not-dark:bg-neutral-100 not-dark:hover:bg-red-50 dark:bg-neutral-700 dark:hover:bg-neutral-600"
-                                    onclick={e => {
-                                        e.preventDefault();
-                                        e.stopPropagation();
-                                        ondelete?.(tile.id);
-                                    }}>{$t('site.delete')}</button
-                                >
-                            </div>
-                        {/if}
-                    </a>
-                {/each}
-            </div>
-        {/if}
+        <div class="relative w-full shrink-0" style:max-width="{cfg.width}px" bind:contentRect={boardRect}>
+            {#if blurCards && sites.length}
+                <!-- 整个网格只采样一次背景，裁剪范围与磁贴共用布局，间隙保留原始背景。 -->
+                <svg width="0" height="0" class="absolute pointer-events-none" aria-hidden="true">
+                    <defs>
+                        <clipPath id={clipId}>
+                            {#each blurRects as rect}
+                                <rect x={rect.x} y={rect.y} width={rect.w} height={rect.h}
+                                    rx={Math.min(cfg.radius, rect.w / 2, rect.h / 2)} />
+                            {/each}
+                        </clipPath>
+                    </defs>
+                </svg>
+                <div class="bento-backdrop absolute inset-0 pointer-events-none" aria-hidden="true"
+                    style:clip-path={`url(#${clipId})`}></div>
+            {/if}
+            {#if cfg.fixed}
+                <!-- 固定等分网格 -->
+                <div
+                    class="grid w-full transform-gpu"
+                    style="grid-template-columns: repeat({cfg.cols}, minmax(0, 1fr)); gap: {cfg.gap}px;"
+                >
+                    {#each sites as site, i (site.id)}
+                        <a
+                            href={isFolderItem(site) ? '#' : site.url}
+                            data-context-item={isFolderItem(site) ? 'folder' : 'site'}
+                            data-item-id={site.id}
+                            onclick={e => handleSiteClick(e, site)}
+                            draggable={$editMode}
+                            ondragstart={e => drag.start(e, i)}
+                            ondragover={e => drag.over(e, i)}
+                            ondrop={e => drag.drop(e, i)}
+                            ondragend={drag.end}
+                            data-drop-into={drag.isInto(i)}
+                            class="bento-card group/tile relative flex flex-col items-center justify-center overflow-hidden transition-opacity aspect-square
+                  {$editMode ? 'ring-1 cursor-grab ' + 'not-dark:ring-neutral-300 dark:ring-neutral-600' : ''}
+                  {$editMode && drag.isTarget(i) ? 'ring-2 ' + 'not-dark:ring-neutral-800 dark:ring-white' : ''}"
+                            style:opacity={$editMode && drag.index === i ? 0.4 : null}
+                        >
+                            {#if isFolderItem(site)}
+                                <FolderGlyph folder={site} size={cfg.iconSize} blurGridPlate={false} className="bento-icon mb-1" />
+                            {:else}
+                                <SiteIcon site={site} class="bento-icon mb-1" style="width: {cfg.iconSize}px; height: {cfg.iconSize}px; border-radius: {site.iconRadius ?? 4}%" />
+                            {/if}
+                            {#if $showSiteTitle}
+                                <span class="text-xs truncate max-w-9/10 text-black">{site.name}</span>
+                            {/if}
+                            {#if $editMode}
+                                <div class="absolute bottom-1.5 opacity-0 group-hover/tile:opacity-100 flex gap-2 transition-opacity">
+                                    <button
+                                        class="text-xs px-1.5 py-0.5 rounded
+                      not-dark:bg-neutral-100 not-dark:text-neutral-500 not-dark:hover:bg-neutral-200 dark:bg-neutral-700 dark:text-neutral-300 dark:hover:bg-neutral-600"
+                                        onclick={e => {
+                                            e.preventDefault();
+                                            e.stopPropagation();
+                                            onedit?.(site);
+                                        }}>{$t('site.editBtn')}</button
+                                    >
+                                    <button
+                                        class="text-xs px-1.5 py-0.5 rounded
+                      text-red-400 not-dark:bg-neutral-100 not-dark:hover:bg-red-50 dark:bg-neutral-700 dark:hover:bg-neutral-600"
+                                        onclick={e => {
+                                            e.preventDefault();
+                                            e.stopPropagation();
+                                            ondelete?.(site.id);
+                                        }}>{$t('site.delete')}</button
+                                    >
+                                </div>
+                            {/if}
+                        </a>
+                    {/each}
+                    {#if $editMode}
+                        <button
+                            class="flex flex-col items-center justify-center transition-all aspect-square
+                not-dark:bg-white/50 not-dark:hover:bg-white not-dark:text-neutral-400 dark:bg-neutral-800/50 dark:hover:bg-neutral-800 dark:text-neutral-500"
+                            style="border-radius: {cfg.radius}px; border: 2px dashed {dark ? '#525252' : '#d4d4d4'};"
+                            onclick={() => onadd?.()}
+                        >
+                            <span class="text-2xl mb-1">+</span>
+                            <span class="text-xs">{$t('site.add')}</span>
+                        </button>
+                    {/if}
+                </div>
+            {:else}
+                <!-- Treemap 布局 -->
+                <div data-onboarding="sites" class="relative w-full transform-gpu" style:height="{containerH}px">
+                    {#each layout as tile (tile.id)}
+                        {@const iconSize = Math.max(20, Math.min(cfg.iconSize, Math.min(tile.w, tile.h) * 0.4))}
+                        {@const tileSite = sites.find(s => s.id === tile.id) || tile}
+                        <a
+                            href={tile.url}
+                            data-context-item={isFolderItem(tileSite) ? 'folder' : 'site'}
+                            data-item-id={tileSite.id}
+                            onclick={e => handleSiteClick(e, tileSite)}
+                            class="bento-card group/tile absolute flex flex-col items-center justify-center overflow-hidden
+                  {$editMode ? 'ring-1 ' + 'not-dark:ring-neutral-300 dark:ring-neutral-600' : ''}"
+                            style="left: {tile.x}px; top: {tile.y}px; width: {tile.w}px; height: {tile.h}px;"
+                        >
+                            {#if isFolderItem(tileSite)}
+                                <FolderGlyph folder={tileSite} size={iconSize} blurGridPlate={false} className="bento-icon mb-1" />
+                            {:else}
+                                <SiteIcon site={tileSite} class="bento-icon mb-1" style="width: {iconSize}px; height: {iconSize}px; border-radius: {tileSite.iconRadius ?? 4}%" />
+                            {/if}
+                            {#if $showSiteTitle && tile.h > 60}
+                                <span class="text-xs truncate max-w-9/10 text-black">{tile.name}</span>
+                            {/if}
+                            {#if $editMode}
+                                <div data-onboarding-edit-actions class="absolute bottom-1.5 opacity-0 group-hover/tile:opacity-100 flex gap-2 transition-opacity">
+                                    <button
+                                        class="text-xs px-1.5 py-0.5 rounded
+                      not-dark:bg-neutral-100 not-dark:text-neutral-500 not-dark:hover:bg-neutral-200 dark:bg-neutral-700 dark:text-neutral-300 dark:hover:bg-neutral-600"
+                                        onclick={e => {
+                                            e.preventDefault();
+                                            e.stopPropagation();
+                                            onedit?.(tileSite);
+                                        }}>{$t('site.editBtn')}</button
+                                    >
+                                    <button
+                                        class="text-xs px-1.5 py-0.5 rounded
+                      text-red-400 not-dark:bg-neutral-100 not-dark:hover:bg-red-50 dark:bg-neutral-700 dark:hover:bg-neutral-600"
+                                        onclick={e => {
+                                            e.preventDefault();
+                                            e.stopPropagation();
+                                            ondelete?.(tile.id);
+                                        }}>{$t('site.delete')}</button
+                                    >
+                                </div>
+                            {/if}
+                        </a>
+                    {/each}
+                </div>
+            {/if}
+        </div>
 
         {#if $editMode}
             <button
@@ -339,3 +351,55 @@
         {/if}
     </div>
 </div>
+
+<style>
+    .bento-card {
+        background-color: rgb(255 255 255 / var(--card-opacity));
+        border: 1px solid rgb(0 0 0 / 6%);
+        border-radius: var(--card-radius);
+    }
+
+    :global(.dark) .bento-card {
+        border-color: rgb(255 255 255 / 8%);
+    }
+
+    /* 网站和文件夹只缩放图标整体，独立的磁贴分组避免触发堆叠展开动画。 */
+    @property --bento-hover {
+        syntax: '<number>';
+        inherits: false;
+        initial-value: 0;
+    }
+
+    .bento-card > :global(.bento-icon) {
+        --bento-hover: 0;
+        scale: calc(1 + var(--bento-hover) * 0.1);
+    }
+
+    @media (hover: hover) {
+        .bento-card:hover > :global(.bento-icon) {
+            --bento-hover: 1;
+        }
+    }
+
+    @media (prefers-reduced-motion: no-preference) {
+        .bento-card > :global(.bento-icon) {
+            transition: --bento-hover 150ms ease-out;
+        }
+    }
+
+    /* 模糊只作用在独立底层和搜索框上，图标缩放不会改变模糊区域。 */
+    .bento-backdrop,
+    .blur-cards form > .bento-card {
+        -webkit-backdrop-filter: blur(var(--card-blur));
+        backdrop-filter: blur(var(--card-blur));
+    }
+
+    [data-context-item="folder"] :global(.folder-stack-tile) {
+        filter: none;
+    }
+
+    [data-context-item="folder"] :global(.folder-grid-plate),
+    [data-context-item="folder"] :global(.folder-grid-more) {
+        box-shadow: none;
+    }
+</style>
