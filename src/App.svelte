@@ -1,11 +1,11 @@
 <script>
-  import { sites, theme, isDark, showSettings, editMode, bentoConfig, defaultConfig, bgConfig, solidPresets, gradientPresets, dynamicPresets, activeDynamicBg, bgImageUrls, ensureBgImagesLoaded, themeAlign, refreshRandomBackground } from './lib/stores.js'
+  import { sites, theme, isDark, showSettings, editMode, bentoConfig, defaultConfig, activeDynamicBg, themeAlign, shuffleBackground } from './lib/stores.js'
   import { t } from './lib/i18n.js'
   import ContextMenu from './lib/ContextMenu.svelte'
   import ConfirmDialog from './lib/ConfirmDialog.svelte'
   import FolderModal from './lib/FolderModal.svelte'
   import DynamicBackground from './lib/DynamicBackground.svelte'
-  import { getLoadedTheme, loadTheme, resolveThemeKey } from './lib/themes/index.js'
+  import { getLoadedTheme, loadTheme, resolveThemeKey, supportsBackground } from './lib/themes/index.js'
   import { canOpenInTabGroup, openUrlsInTabGroup } from './lib/browserTabs.js'
   import UndoToast from './lib/UndoToast.svelte'
   import { findFolderByChildId, findItemById, getFolderSites, isFolderItem, moveSiteToFolder, upsertFolderInTree } from './lib/folders.js'
@@ -67,7 +67,7 @@
     return 18
   })
   let allowFolder = $derived(!editingSite || isFolderItem(editingSite) || !findFolderByChildId($sites, editingSite.id))
-  let showDynamicBackground = $derived($theme !== 'terminal' && $theme !== 'minimal' && !!$activeDynamicBg)
+  let showDynamicBackground = $derived(supportsBackground($theme) && !!$activeDynamicBg)
 
   $effect(() => {
     document.documentElement.classList.toggle('dark', $isDark)
@@ -262,7 +262,7 @@
     if (contextMenu.scope !== 'item') {
       return [
         { id: 'page-add', label: $t('site.add'), icon: 'add' },
-        { id: 'page-refresh-bg', label: $t('settings.bgRefresh'), icon: 'refresh' },
+        ...(supportsBackground($theme) ? [{ id: 'page-refresh-bg', label: $t('settings.bgRefresh'), icon: 'refresh' }] : []),
       ]
     }
 
@@ -290,65 +290,6 @@
       { separator: true },
       { id: 'item-delete', label: $t('site.delete'), icon: 'delete', danger: true },
     ]
-  }
-
-  const shuffleBackground = async () => {
-    if ($bgConfig.type === 'random') {
-      refreshRandomBackground()
-      return
-    }
-
-    await ensureBgImagesLoaded()
-    const candidates = []
-    const solidList = $isDark ? $solidPresets.dark : $solidPresets.light
-    const gradientList = $isDark ? $gradientPresets.dark : $gradientPresets.light
-    const dynamicList = $isDark ? $dynamicPresets.dark : $dynamicPresets.light
-
-    solidList.forEach((_, index) => {
-      candidates.push({ type: 'solid', id: index })
-    })
-    gradientList.forEach((_, index) => {
-      candidates.push({ type: 'gradient', id: index })
-    })
-    $bgImageUrls.forEach((_, index) => {
-      candidates.push({ type: 'image', id: index })
-    })
-    dynamicList.forEach((_, index) => {
-      candidates.push({ type: 'dynamic', id: index })
-    })
-
-    if (candidates.length === 0) return
-
-    let currentKey = ''
-    if ($bgConfig.type === 'solid') {
-      currentKey = `solid:${$isDark ? $bgConfig.solidDarkId : $bgConfig.solidLightId}`
-    } else if ($bgConfig.type === 'gradient') {
-      currentKey = `gradient:${$isDark ? $bgConfig.gradientDarkId : $bgConfig.gradientLightId}`
-    } else if ($bgConfig.type === 'image') {
-      currentKey = `image:${$bgConfig.imageId}`
-    } else if ($bgConfig.type === 'dynamic') {
-      currentKey = `dynamic:${$isDark ? $bgConfig.dynamicDarkId : $bgConfig.dynamicLightId}`
-    }
-
-    const pool = candidates.length > 1
-      ? candidates.filter((candidate) => `${candidate.type}:${candidate.id}` !== currentKey)
-      : candidates
-    const next = pool[Math.floor(Math.random() * pool.length)] || candidates[0]
-
-    bgConfig.set('type', next.type)
-    if (next.type === 'solid') {
-      bgConfig.set($isDark ? 'solidDarkId' : 'solidLightId', next.id)
-      return
-    }
-    if (next.type === 'gradient') {
-      bgConfig.set($isDark ? 'gradientDarkId' : 'gradientLightId', next.id)
-      return
-    }
-    if (next.type === 'dynamic') {
-      bgConfig.set($isDark ? 'dynamicDarkId' : 'dynamicLightId', next.id)
-      return
-    }
-    bgConfig.set('imageId', next.id)
   }
 
   const closeContextMenu = () => {

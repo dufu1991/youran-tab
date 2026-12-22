@@ -2,6 +2,9 @@
   import { isDark, bgConfig, solidPresets, gradientPresets, dynamicPresets, getDynamicPreviewStyle, bgImages, bgImageUrls, saveBgImages, ensureBgImagesLoaded, randomSourceKeys, BACKGROUND_PRESET_LIMIT } from '../stores.js'
   import { getCachedDynamicThumbnail, getDynamicThumbnailKey, requestDynamicThumbnail } from '../dynamicBackgroundRuntime.js'
   import { t } from '../i18n.js'
+  import { resizeBgBlob } from '../bgImages.js'
+  import { hasFolderSource, supportsWallpaperFolders, usesWallpaperFolders } from '../wallpapers.js'
+  import WallpaperFolders from './WallpaperFolders.svelte'
   import CheckMark from './CheckMark.svelte'
   import { dashedAddClass, hintClass, optionRowClass, removeBadgeClass, secondaryButtonClass, segmentedButtonClass, selectedRingClass, sectionTitleClass, subTitleClass } from './settingsStyles.js'
 
@@ -66,24 +69,6 @@
       active = false
     }
   })
-
-  $effect(() => {
-    if ($bgConfig.type === 'image') ensureBgImagesLoaded()
-  })
-
-  // 上传的图片按屏幕实际像素缩放（1920 ~ 3840），高分屏上不会发虚，又不会存下过大的原图
-  const resizeBgBlob = async (file) => {
-    const bitmap = await createImageBitmap(file)
-    const screenSide = Math.round(Math.max(screen.width, screen.height) * window.devicePixelRatio)
-    const maxSide = Math.min(3840, Math.max(1920, screenSide))
-    const scale = Math.min(maxSide / bitmap.width, maxSide / bitmap.height, 1)
-    const canvas = document.createElement('canvas')
-    canvas.width = Math.round(bitmap.width * scale)
-    canvas.height = Math.round(bitmap.height * scale)
-    canvas.getContext('2d').drawImage(bitmap, 0, 0, canvas.width, canvas.height)
-    bitmap.close()
-    return new Promise((resolve) => canvas.toBlob(resolve, 'image/jpeg', 0.92))
-  }
 
   const handleBgUpload = async (event) => {
     const input = event.currentTarget
@@ -161,31 +146,50 @@
     {/if}
 
     {#if $bgConfig.type === 'image'}
-      <div class="space-y-1.5">
-        <div class="grid grid-cols-6 gap-1.5">
-          {#each $bgImageUrls as url, index (url)}
-            <div class="relative group">
+      {#if supportsWallpaperFolders()}
+        <div>
+          <div class={subTitleClass}>{$t('wallpaper.source')}</div>
+          <div class="settings-segmented settings-segmented-row">
+            {#each ['manual', 'folder'] as source}
               <button
                 type="button"
-                class="w-full aspect-video rounded overflow-hidden transition-all {selectedRingClass($bgConfig.imageId === index)}"
-                aria-label="{$t('settings.bgImage')} {index + 1}"
-                aria-pressed={$bgConfig.imageId === index}
-                onclick={() => bgConfig.set('imageId', index)}
-              >
-                <img src={url} alt="" class="w-full h-full object-cover" />
-              </button>
-              <button type="button" class={removeBadgeClass} aria-label={$t('site.delete')} onclick={() => removeBgImage(index)}>×</button>
-            </div>
-          {/each}
-          {#if $bgImageUrls.length < BACKGROUND_PRESET_LIMIT}
-            <label class="{dashedAddClass} cursor-pointer focus-within:ring-2 focus-within:ring-neutral-400">
-              +
-              <input type="file" accept="image/*" multiple class="sr-only" aria-label={$t('settings.bgUpload')} onchange={handleBgUpload} />
-            </label>
-          {/if}
+                class={segmentedButtonClass($bgConfig.imageSource === source)}
+                aria-pressed={$bgConfig.imageSource === source}
+                onclick={() => bgConfig.set('imageSource', source)}
+              >{$t('wallpaper.' + source)}</button>
+            {/each}
+          </div>
         </div>
-        <p class={hintClass}>{$t('settings.bgImageHint')}</p>
-      </div>
+      {/if}
+      {#if usesWallpaperFolders($bgConfig)}
+        <WallpaperFolders />
+      {:else}
+        <div class="space-y-1.5">
+          <div class="grid grid-cols-6 gap-1.5">
+            {#each $bgImageUrls as url, index (url)}
+              <div class="relative group">
+                <button
+                  type="button"
+                  class="w-full aspect-video rounded overflow-hidden transition-all {selectedRingClass($bgConfig.imageId === index)}"
+                  aria-label="{$t('settings.bgImage')} {index + 1}"
+                  aria-pressed={$bgConfig.imageId === index}
+                  onclick={() => bgConfig.set('imageId', index)}
+                >
+                  <img src={url} alt="" class="w-full h-full object-cover" />
+                </button>
+                <button type="button" class={removeBadgeClass} aria-label={$t('site.delete')} onclick={() => removeBgImage(index)}>×</button>
+              </div>
+            {/each}
+            {#if $bgImageUrls.length < BACKGROUND_PRESET_LIMIT}
+              <label class="{dashedAddClass} cursor-pointer focus-within:ring-2 focus-within:ring-neutral-400">
+                +
+                <input type="file" accept="image/*" multiple class="sr-only" aria-label={$t('settings.bgUpload')} onchange={handleBgUpload} />
+              </label>
+            {/if}
+          </div>
+          <p class={hintClass}>{$t('settings.bgImageHint')}</p>
+        </div>
+      {/if}
     {/if}
 
     {#if $bgConfig.type === 'random'}
@@ -218,6 +222,12 @@
             </button>
           {/each}
         </div>
+        {#if isRandomScopeSelected('image') && supportsWallpaperFolders()}
+          <div class="flex items-center justify-between gap-2">
+            <span class={hintClass}>{$t('wallpaper.source')}</span>
+            <span>{$t(hasFolderSource($bgConfig) ? 'wallpaper.folder' : 'wallpaper.manual')}</span>
+          </div>
+        {/if}
         <p class={hintClass}>{$t('settings.bgRandomHint')}</p>
       </div>
     {/if}

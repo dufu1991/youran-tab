@@ -1,7 +1,7 @@
 <script>
   import { theme, mode, isDark, showSettings, editMode, showSiteTitle, resetAllSettings } from '../stores.js'
   import { t, localeSetting, supportedLocales, localeNames } from '../i18n.js'
-  import { themeKeys } from '../themes/index.js'
+  import { supportsBackground, themeKeys } from '../themes/index.js'
   import { CHANGELOG_URL, getAppVersion } from '../appInfo.js'
   import { clearIconCache } from '../iconCache.js'
   import { requiresOnlineIconConsent } from '../onlineIconConsent.js'
@@ -19,8 +19,6 @@
   const appVersion = getAppVersion()
 
   let isTerminal = $derived($theme === 'terminal')
-  // 极简主题没有背景，终端主题有自己的配色
-  let showBackground = $derived($theme !== 'terminal' && $theme !== 'minimal')
   let showTitleOption = $derived($theme === 'default' || $theme === 'bento' || $theme === 'sketch')
 
   const openChangelog = () => {
@@ -31,9 +29,11 @@
     onconfirm?.($t('settings.clearIconCacheConfirm'), () => clearIconCache().finally(() => location.reload()))
   }
 
-  const resetSettings = () => {
-    onconfirm?.($t('settings.resetConfirm'), resetAllSettings)
-  }
+  let resetFailed = $state(false)
+  const resetSettings = () => onconfirm?.($t('settings.resetConfirm'), async () => {
+    resetFailed = !await resetAllSettings()
+    if (!resetFailed) location.reload()
+  })
 </script>
 
 <div class="fixed inset-0 z-90" onclick={(event) => { if (event.target === event.currentTarget) $showSettings = false }} role="presentation">
@@ -87,7 +87,7 @@
       <SearchSettings />
     {/if}
 
-    {#if showBackground}
+    {#if supportsBackground($theme)}
       <hr class={dividerClass} />
       <BackgroundSettings />
     {/if}
@@ -140,6 +140,9 @@
         <button type="button" class={ghostButtonClass} onclick={clearIcons}>{$t('settings.clearIconCache')}</button>
         <button type="button" class={ghostButtonClass} onclick={resetSettings}>{$t('settings.resetSettings')}</button>
       </div>
+      {#if resetFailed}
+        <p role="alert" class="text-red-600 dark:text-red-400">{$t('dataTransfer.resetFailed')}</p>
+      {/if}
     </div>
   </div>
 </div>

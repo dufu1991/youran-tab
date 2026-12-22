@@ -1,14 +1,16 @@
 import { writable, readable, derived, get } from 'svelte/store'
+import { hasFolderSource, normalizeImageSettings, supportsWallpaperFolders, usesWallpaperFolders, wallpaperLibrary } from './wallpapers.js'
+import { createWallpaperPlayer } from './wallpaperPlayer.js'
+import { supportsBackground } from './themes/index.js'
 import { pickDistinctHue, pickFreshItem, pickRandomBackground, pushRecent } from './randomBackground.js'
 import { normalizeSiteTree, removeItemFromTree, updateItemTree } from './folders.js'
 import { SEARCH_ENGINES, AI_PROVIDERS, findTarget } from './searchProviders.js'
 import { t } from './i18n.js'
 import { loadFromStorage, persistedWritable } from './persisted.js'
-import { getItem, hasItem, initialStorageKeys, removeItem, setItem, storageKeys, usesExtensionStorage } from './storage.js'
+import { STORAGE_KEY_CLICKS, STORAGE_KEY_SITES, getItem, hasItem, initialStorageKeys, removeItem, saveChanges, setItem, storageKeys, usesExtensionStorage } from './storage.js'
 import { getInitialBackgroundType, hasExistingNewtabData, migrateAiProviderId, migrateAiProviderIds, migrateFolderIconsToDefault } from './configMigrations.js'
 import { KNOWN_SITE_URLS_KEY, PENDING_SITES_KEY, SITE_FOLDERS_KEY, collectSiteFolders, collectSiteUrls, mergePendingSites } from './pendingSites.js'
 
-const STORAGE_KEY_SITES = 'newtab_sites'
 const STORAGE_KEY_THEME = 'newtab_theme'
 const STORAGE_KEY_MODE = 'newtab_mode'
 export const BACKGROUND_PRESET_LIMIT = 18
@@ -364,8 +366,6 @@ export const doSearch = (query) => {
 }
 
 // 点击计数
-const STORAGE_KEY_CLICKS = 'newtab_clicks'
-
 const createClickCountStore = () => {
   const initial = loadFromStorage(STORAGE_KEY_CLICKS, {})
   const { subscribe, set, update } = persistedWritable(STORAGE_KEY_CLICKS, initial)
@@ -934,6 +934,8 @@ const defaultBgConfig = {
   gradientDarkId: 0,
   gradientLightId: 0,
   imageId: 0,
+  imageSource: 'manual',
+  imageFolders: [],
   dynamicDarkId: 0,
   dynamicLightId: 0,
   randomScopes: defaultRandomScopeKeys,
@@ -973,6 +975,7 @@ const createBgConfigStore = () => {
   const clean = { ...rest }
   const isLegacyConfig = initial?.version !== BG_CONFIG_STORAGE_VERSION
   const randomScopeValue = initial?.randomScopes !== undefined ? clean.randomScopes : randomScope
+  Object.assign(clean, normalizeImageSettings(clean))
   clean.randomScopes = normalizeRandomScopes(randomScopeValue)
   clean.randomSource = normalizeRandomSource(clean.randomSource)
   if (isLegacyConfig && (randomScopeValue === 'all' || isAllRandomScopes(randomScopeValue))) {
@@ -987,10 +990,28 @@ const createBgConfigStore = () => {
     clean.gradientDarkId = gradientId
     clean.gradientLightId = gradientId
   }
-  const { subscribe, update } = persistedWritable(STORAGE_KEY_BG, clean)
+  const store = persistedWritable(STORAGE_KEY_BG, clean)
+  const { subscribe, update } = store
+  const hasFolder = (id) => get(store).imageFolders.some((folder) => folder.id === id)
+  const saveFolders = (change) => async (writeLibrary) => {
+    const current = get(store)
+    const next = { ...current, imageFolders: change(current.imageFolders) }
+    if (!await saveChanges({ [STORAGE_KEY_BG]: next }, writeLibrary)) throw Error('Failed to save wallpaper folders')
+    update((latest) => latest === current ? next : { ...latest, imageFolders: change(latest.imageFolders) })
+  }
   return {
     subscribe,
     set(key, val) { update((c) => ({ ...c, [key]: val })) },
+    select: (choice) => update((config) => ({ ...config, ...choice })),
+    linkFolder: (folder, handle) => wallpaperLibrary.link(folder.id, handle, saveFolders((folders) => (
+      folders.some(({ id }) => id === folder.id)
+        ? folders.map((item) => item.id === folder.id ? folder : item)
+        : [...folders, folder]
+    )), hasFolder),
+    removeFolder: (id) => wallpaperLibrary.unlink(id, saveFolders((folders) => folders.filter((folder) => folder.id !== id))),
+    setFolderRecursive: (id, recursive) => saveFolders((folders) => (
+      folders.map((item) => item.id === id ? { ...item, recursive } : item)
+    ))(),
   }
 }
 
@@ -1050,7 +1071,7 @@ export const saveBgImages = async (blobs) => {
   await saveImages(nextBlobs)
 }
 
-const needsBgImages = (config) => (
+const needsBgImages = (config) => !hasFolderSource(config) && (
   config?.type === 'image'
   || (config?.type === 'random' && normalizeRandomScopes(config.randomScopes || config.randomScope).includes('image'))
 )
@@ -1058,6 +1079,8 @@ const needsBgImages = (config) => (
 bgConfig.subscribe((config) => {
   if (needsBgImages(config)) ensureBgImagesLoaded()
 })
+
+export const wallpaperPlayer = createWallpaperPlayer()
 
 const randomBgTrigger = writable(0)
 let randomBgCache = null
@@ -1079,8 +1102,8 @@ const loadRandomBgHistory = () => {
 
 const getImageBackground = (url, index) => ({ key: `image:${index}`, style: `background-image:url(${url});background-size:cover;background-position:center`, light: false, dynamic: null })
 
-// 从已有预设（以及上传的图片）里抽，并避开最近出现过的几个
-const pickPresetBackground = (scopes, isDark, urls, presets) => {
+// 文件夹作为一个图片来源参与抽取，避免大图库淹没其他类型的预设。
+const pickPresetBackground = (scopes, isDark, images, presets) => {
   const history = loadRandomBgHistory()
   const tone = isDark ? 'dark' : 'light'
   const light = !isDark
@@ -1091,9 +1114,7 @@ const pickPresetBackground = (scopes, isDark, urls, presets) => {
   if (scopes.includes('gradient')) {
     presets.gradients[tone].forEach((css, index) => candidates.push({ key: `gradient:${tone}:${index}`, style: `background:${css}`, light, dynamic: null }))
   }
-  if (scopes.includes('image')) {
-    urls.forEach((url, index) => candidates.push(getImageBackground(url, index)))
-  }
+  if (scopes.includes('image')) candidates.push(...images)
   if (scopes.includes('dynamic')) {
     presets.dynamics[tone].forEach((dynamic, index) => candidates.push({ key: `dynamic:${tone}:${index}`, style: 'background:transparent', light, dynamic }))
   }
@@ -1107,9 +1128,9 @@ const pickPresetBackground = (scopes, isDark, urls, presets) => {
 }
 
 // 打开页面时现生成一个全新的背景，和预设无关
-const createRandomBackground = (scopes, isDark, urls) => {
+const createRandomBackground = (scopes, isDark, images) => {
   const history = loadRandomBgHistory()
-  const types = scopes.filter((scope) => scope !== 'image' || urls.length > 0)
+  const types = scopes.filter((scope) => scope !== 'image' || images.length > 0)
   if (types.length === 0) return null
 
   const type = types[randInt(0, types.length - 1)]
@@ -1117,8 +1138,7 @@ const createRandomBackground = (scopes, isDark, urls) => {
   let result
 
   if (type === 'image') {
-    const candidates = urls.map(getImageBackground)
-    result = pickRandomBackground(candidates, history.imageKey, true, randomUnit)
+    result = pickRandomBackground(images, history.imageKey, true, randomUnit)
     history.imageKey = result.key
   } else {
     const hue = pickDistinctHue(history.hues, randomUnit)
@@ -1164,7 +1184,12 @@ const isLightHex = (hex) => {
   return (0.299 * r + 0.587 * g + 0.114 * b) > 128
 }
 
-const resolvedBg = derived([bgConfig, isDark, bgImageUrls, solidPresets, gradientPresets, dynamicPresets, randomBgTrigger, bgImagesReady], ([$bg, $dark, $urls, $solids, $grads, $dynamics, $trigger, $imagesReady]) => {
+const defaultBackground = (dark) => ({
+  key: 'fallback', style: `background:${dark ? browserDefaultBg.dark : browserDefaultBg.light}`, light: !dark, dynamic: null,
+})
+
+// 先决定本次显示的类型，壁纸异步加载完成时不重新抽取。
+const selectedBg = derived([bgConfig, isDark, bgImageUrls, solidPresets, gradientPresets, dynamicPresets, randomBgTrigger, bgImagesReady], ([$bg, $dark, $urls, $solids, $grads, $dynamics, $trigger, $imagesReady]) => {
   if ($bg.type === 'none') {
     const color = $dark ? browserDefaultBg.dark : browserDefaultBg.light
     return { key: 'none', style: `background:${color}`, light: !$dark, dynamic: null }
@@ -1186,6 +1211,10 @@ const resolvedBg = derived([bgConfig, isDark, bgImageUrls, solidPresets, gradien
     return { key: `gradient:${id}`, style: `background:${css}`, light: !$dark, dynamic: null }
   }
 
+  if (usesWallpaperFolders($bg)) {
+    return { key: 'image:folder', folders: $bg.imageFolders, pending: defaultBackground($dark) }
+  }
+
   if ($bg.type === 'image' && $urls.length > 0) {
     const idx = Math.min($bg.imageId || 0, $urls.length - 1)
     return { key: `image:${idx}`, style: `background-image:url(${$urls[idx]});background-size:cover;background-position:center`, light: false, dynamic: null }
@@ -1201,44 +1230,112 @@ const resolvedBg = derived([bgConfig, isDark, bgImageUrls, solidPresets, gradien
 
   if ($bg.type === 'random') {
     const randomScopes = normalizeRandomScopes($bg.randomScopes || $bg.randomScope)
-    // 背景图还没从 IndexedDB 读出时先不抽，否则图片永远抽不到，或读出后背景又跳一次
-    if (randomScopes.includes('image') && !$imagesReady) {
-      const color = $dark ? browserDefaultBg.dark : browserDefaultBg.light
-      return { key: 'random:pending', style: `background:${color}`, light: !$dark, dynamic: null }
-    }
-    // 同一页面内沿用上次结果，只有手动刷新、切换亮暗或随机范围变化时才重新生成
+    const includeImages = randomScopes.includes('image')
+    const fromFolders = includeImages && hasFolderSource($bg)
+    if (includeImages && !fromFolders && !$imagesReady) return defaultBackground($dark)
+
     const randomSource = normalizeRandomSource($bg.randomSource)
     const usePresets = randomSource === 'presets'
-    // 抽预设时预设被删除或重置也要重新抽，所以把预设本身也算进依赖
-    const deps = [$trigger, $dark, randomSource, randomScopes.join(','), randomScopes.includes('image') ? $urls.join(',') : '', ...(usePresets ? [$solids, $grads, $dynamics] : [])]
+    const imageKey = fromFolders ? JSON.stringify($bg.imageFolders) : includeImages ? $urls.join(',') : ''
+    const deps = [$trigger, $dark, randomSource, randomScopes.join(','), imageKey, ...(usePresets ? [$solids, $grads, $dynamics] : [])]
     if (!randomBgCache || randomBgCache.deps.length !== deps.length || deps.some((dep, index) => dep !== randomBgCache.deps[index])) {
-      const result = usePresets
-        ? pickPresetBackground(randomScopes, $dark, $urls, { solids: $solids, gradients: $grads, dynamics: $dynamics })
-        : createRandomBackground(randomScopes, $dark, $urls)
-      randomBgCache = { deps, result }
+      const pick = (images) => usePresets
+        ? pickPresetBackground(randomScopes, $dark, images, { solids: $solids, gradients: $grads, dynamics: $dynamics })
+        : createRandomBackground(randomScopes, $dark, images)
+      const folder = { key: 'image:folder', folders: $bg.imageFolders, pending: defaultBackground($dark), alternate: () => pick([]) }
+      const images = fromFolders ? ($bg.imageFolders.length ? [folder] : []) : $urls.map(getImageBackground)
+      randomBgCache = { deps, result: pick(images) }
     }
-    if (!randomBgCache.result) {
-      const color = $dark ? browserDefaultBg.dark : browserDefaultBg.light
-      return { key: 'random:none', style: `background:${color}`, light: !$dark, dynamic: null }
-    }
-    return randomBgCache.result
+    return randomBgCache.result || defaultBackground($dark)
   }
 
-  const fallbackColor = $dark ? browserDefaultBg.dark : browserDefaultBg.light
-  return { key: 'fallback', style: `background:${fallbackColor}`, light: !$dark, dynamic: null }
+  return defaultBackground($dark)
+})
+
+const alternateBg = writable(null)
+let activeFolderChoice = null
+derived([selectedBg, theme], ([choice, themeName]) => (
+  choice.folders && supportsBackground(themeName) ? choice : null
+)).subscribe(async (choice) => {
+  if (choice === activeFolderChoice) return
+  activeFolderChoice = choice
+  alternateBg.set(null)
+  await wallpaperPlayer.configure(choice?.folders || [], !!choice?.alternate)
+  // 目录为空或失去授权时只从其他已勾选的类型中重选，避免混入手动图片。
+  if (choice === activeFolderChoice && choice?.alternate && !get(wallpaperPlayer.url)) {
+    alternateBg.set(choice.alternate())
+  }
+})
+
+const resolvedBg = derived([selectedBg, wallpaperPlayer.url, alternateBg], ([choice, url, alternate]) => {
+  if (!choice.folders) return choice
+  return url ? getImageBackground(url, 'folder') : alternate || choice.pending
 })
 
 export const resolvedBgStyle = derived(resolvedBg, ($bg) => $bg.style)
+// 随机模式也按本次实际显示的背景判断，纯色和默认底色无需模糊。
+export const bgIsUniform = derived(resolvedBg, ({ key }) => (
+  key === 'none' || key === 'fallback' || key.startsWith('solid:') || key.startsWith('random:solid:')
+))
 export const bgIsLight = derived(resolvedBg, ($bg) => $bg.light)
 export const activeDynamicBg = derived(resolvedBg, ($bg) => $bg.dynamic)
 
-// 重置所有设置（保留站点数据、点击计数和背景图片）
+let shuffleRequest = 0
+
+export const shuffleBackground = async (random = Math.random) => {
+  const request = ++shuffleRequest
+  const config = get(bgConfig)
+  const themeName = get(theme)
+  if (!supportsBackground(themeName)) return
+  if (config.type === 'random') return refreshRandomBackground()
+
+  const fromFolders = hasFolderSource(config)
+  if (!fromFolders) await ensureBgImagesLoaded()
+  const isCurrent = () => request === shuffleRequest && get(bgConfig) === config && get(theme) === themeName
+  if (!isCurrent()) return
+
+  const dark = get(isDark)
+  const tone = dark ? 'dark' : 'light'
+  const candidates = []
+  const add = (type, list, key = type + (dark ? 'DarkId' : 'LightId')) => {
+    list.forEach((_, index) => {
+      if (config.type !== type || config[key] !== index) candidates.push({ type, [key]: index })
+    })
+  }
+  add('solid', get(solidPresets)[tone])
+  add('gradient', get(gradientPresets)[tone])
+  if (!fromFolders) add('image', get(bgImageUrls), 'imageId')
+  add('dynamic', get(dynamicPresets)[tone])
+
+  // 文件夹只占一个候选位。先成功读取壁纸再切换模式，失败时从其他预设中抽取。
+  const inFolderMode = usesWallpaperFolders(config)
+  const pickFolder = fromFolders && config.imageFolders.length > 0
+    && (inFolderMode || Math.floor(random() * (candidates.length + 1)) === candidates.length)
+  if (pickFolder) {
+    await wallpaperPlayer.configure(config.imageFolders, true)
+    if (request !== shuffleRequest) return
+    if (!isCurrent()) {
+      if (!activeFolderChoice) wallpaperPlayer.configure([])
+      return
+    }
+    if (!get(wallpaperPlayer.failed) && get(wallpaperPlayer.url)) {
+      if (!inFolderMode) bgConfig.set('type', 'image')
+      return
+    }
+  }
+  if (fromFolders && !inFolderMode) wallpaperPlayer.configure([])
+  if (candidates.length) bgConfig.select(candidates[Math.floor(random() * candidates.length)])
+}
+
+// 重置所有设置（保留站点数据、点击计数和手动添加的背景图片）
 export const resetAllSettings = async () => {
   const keepKeys = [STORAGE_KEY_SITES, STORAGE_KEY_CLICKS, STORAGE_KEY_BG]
   const allKeys = storageKeys().filter(
     (k) => k.startsWith('newtab_') && !keepKeys.includes(k)
   )
   // 背景配置直接恢复默认值，避免保留的站点数据触发旧版背景迁移
-  await Promise.all([...allKeys.map((k) => removeItem(k)), setItem(STORAGE_KEY_BG, defaultBgConfig)])
-  location.reload()
+  const changes = Object.fromEntries(allKeys.map((key) => [key, undefined]))
+  changes[STORAGE_KEY_BG] = defaultBgConfig
+  const cleanup = get(bgConfig).imageFolders.length && supportsWallpaperFolders() ? () => wallpaperLibrary.retain([]) : null
+  return saveChanges(changes, cleanup)
 }

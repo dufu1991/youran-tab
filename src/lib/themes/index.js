@@ -11,6 +11,7 @@ const themeLoaders = {
 }
 
 export const themeKeys = Object.keys(themeLoaders)
+export const supportsBackground = (theme) => theme !== 'terminal' && theme !== 'minimal'
 
 const loadedThemes = {}
 

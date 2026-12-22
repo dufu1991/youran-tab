@@ -36,3 +36,20 @@ export const saveImages = async (blobs) => {
     tx.onerror = () => resolve()
   })
 }
+
+// 手动添加和文件夹壁纸共享缩放逻辑，按屏幕实际像素限制长边，不放大小图。
+export const resizeBgBlob = async (file) => {
+  const bitmap = await createImageBitmap(file)
+  const screenSide = Math.round(Math.max(screen.width, screen.height) * window.devicePixelRatio)
+  const maxSide = Math.min(3840, Math.max(1920, screenSide))
+  const scale = Math.min(maxSide / bitmap.width, maxSide / bitmap.height, 1)
+  const canvas = document.createElement('canvas')
+  canvas.width = Math.max(1, Math.round(bitmap.width * scale))
+  canvas.height = Math.max(1, Math.round(bitmap.height * scale))
+  try {
+    canvas.getContext('2d').drawImage(bitmap, 0, 0, canvas.width, canvas.height)
+  } finally {
+    bitmap.close()
+  }
+  return new Promise((resolve) => canvas.toBlob(resolve, 'image/jpeg', 0.92))
+}
