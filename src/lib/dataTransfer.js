@@ -1,7 +1,8 @@
 import { get } from 'svelte/store'
+import { normalizeImageSettings, supportsWallpaperFolders, wallpaperLibrary } from './wallpapers.js'
 import { DEFAULT_FOLDER_ICON_TYPE, cloneEntry, createFolderEntry, getFolderSites, isFolderItem } from './folders.js'
 import { getAppVersion } from './appInfo.js'
-import { getItem, hasItem, setItem } from './storage.js'
+import { STORAGE_KEY_CLICKS, STORAGE_KEY_SITES, getItem, hasItem, saveChanges } from './storage.js'
 import { FOLDER_ICON_MIGRATION_VERSION, migrateFolderIconsToDefault } from './configMigrations.js'
 
 const SETTINGS_KEYS = {
@@ -23,11 +24,17 @@ const SETTINGS_KEYS = {
   newtab_locale: 'locale',
 }
 
+const portableBackground = (config) => ({
+  ...config,
+  ...normalizeImageSettings(config),
+})
+
 export const collectSettings = () => {
   const settings = {}
   for (const [storageKey, exportKey] of Object.entries(SETTINGS_KEYS)) {
     if (hasItem(storageKey)) settings[exportKey] = getItem(storageKey)
   }
+  if (settings.bgConfig) settings.bgConfig = portableBackground(settings.bgConfig)
   return settings
 }
 
@@ -81,20 +88,46 @@ export const collectSites = (sitesArray, clickCountsObj) => {
   })
 }
 
+const isRecord = (value) => value !== null && typeof value === 'object' && !Array.isArray(value)
+const hasText = (value) => typeof value === 'string' && !!value.trim()
+const isOptionalNumber = (value) => value == null || Number.isFinite(value) || (hasText(value) && Number.isFinite(Number(value)))
+const isOptionalString = (value) => value == null || typeof value === 'string'
+const isSite = (item) => isRecord(item) && !isFolderItem(item) && hasText(item.name) && hasText(item.url)
+  && isOptionalNumber(item.clickCount) && isOptionalNumber(item.iconRadius)
+  && isOptionalString(item.iconSource) && isOptionalString(item.customIcon) && isOptionalString(item.customIconDark)
+const isSiteList = (items) => Array.isArray(items) && items.every((item) => (
+  isFolderItem(item)
+    ? hasText(item.name) && isOptionalNumber(item.folderRadius) && isOptionalNumber(item.folderIconScale)
+      && isOptionalString(item.folderBgColor) && isOptionalString(item.folderIconType) && isOptionalString(item.folderCustomIcon)
+      && (item.folderShowBackground == null || typeof item.folderShowBackground === 'boolean')
+      && Array.isArray(item.items) && item.items.every(isSite)
+    : isSite(item)
+))
+
+const isSettings = (settings) => {
+  if (!isRecord(settings)) return false
+  if (!Object.hasOwn(settings, 'bgConfig')) return true
+  const config = settings.bgConfig
+  if (!isRecord(config)) return false
+  if (!Object.hasOwn(config, 'imageFolders')) return true
+  return Array.isArray(config.imageFolders) && config.imageFolders.every((folder) => (
+    isRecord(folder) && hasText(folder.id) && typeof folder.name === 'string'
+  ))
+}
+
+// 弹窗和终端共用入口，在写入任何设置之前校验整个备份。
 export const detectImportData = (parsed) => {
   if (Array.isArray(parsed)) {
+    if (!isSiteList(parsed)) return null
     return { type: 'legacy', hasSites: true, hasSettings: false, version: null, data: parsed }
   }
-  if (parsed && typeof parsed === 'object' && parsed.version) {
-    return {
-      type: parsed.type || 'all',
-      hasSites: !!parsed.sites,
-      hasSettings: !!parsed.settings,
-      version: parsed.version,
-      data: parsed,
-    }
-  }
-  return null
+  if (!isRecord(parsed) || !hasText(parsed.version) || parsed.type === 'legacy') return null
+  const hasSites = Object.hasOwn(parsed, 'sites')
+  const hasSettings = Object.hasOwn(parsed, 'settings')
+  if (!hasSites && !hasSettings) return null
+  if (hasSites && !isSiteList(parsed.sites)) return null
+  if (hasSettings && !isSettings(parsed.settings)) return null
+  return { type: parsed.type || 'all', hasSites, hasSettings, version: parsed.version, data: parsed }
 }
 
 const parseVersion = (version) => String(version).split('.').map((part) => Number.parseInt(part, 10) || 0)
@@ -131,8 +164,7 @@ export const getImportSiteItems = (detected) => {
 
 const createImportLevel = () => ({ items: [], folders: new Map(), sites: new Map() })
 
-const mergeSitesData = (siteItems, sitesStore, existingSites, clickCountsStore) => {
-  const existingClicks = get(clickCountsStore)
+const mergeSitesData = (siteItems, existingSites, existingClicks) => {
   const clickUpdates = new Map()
   const importedSites = new Set()
   let mergedDuplicates = false
@@ -193,29 +225,37 @@ const mergeSitesData = (siteItems, sitesStore, existingSites, clickCountsStore) 
   mergeItems(existingSites, root, false)
   mergeItems(siteItems, root, true)
 
-  if (clickUpdates.size > 0) clickCountsStore.setAll({ ...existingClicks, ...Object.fromEntries(clickUpdates) })
-  if (siteItems.length > 0 || mergedDuplicates) sitesStore.setAll(root.items)
-  return { importedCount: importedSites.size, mergedDuplicates }
+  const clicks = clickUpdates.size ? { ...existingClicks, ...Object.fromEntries(clickUpdates) } : null
+  const items = siteItems.length || mergedDuplicates ? root.items : null
+  return { items, clicks, importedCount: importedSites.size, mergedDuplicates }
 }
 
-export const importSitesData = (siteItems, sitesStore, existingSites, clickCountsStore) => (
-  mergeSitesData(siteItems, sitesStore, existingSites, clickCountsStore).importedCount
-)
+export const deduplicateSitesData = (sitesStore, clickCountsStore) => {
+  const { items, clicks, mergedDuplicates } = mergeSitesData([], get(sitesStore), get(clickCountsStore))
+  if (clicks) clickCountsStore.setAll(clicks)
+  if (items) sitesStore.setAll(items)
+  return mergedDuplicates
+}
 
-export const deduplicateSitesData = (sitesStore, clickCountsStore) => (
-  mergeSitesData([], sitesStore, get(sitesStore), clickCountsStore).mergedDuplicates
-)
-
-// 返回写入完成的 Promise，刷新页面前需要等待，扩展存储是异步写入的
-export const importSettingsData = (settings) => {
-  const reverseMap = {}
-  for (const [storageKey, exportKey] of Object.entries(SETTINGS_KEYS)) {
-    reverseMap[exportKey] = storageKey
+// 弹窗和终端共用。先计算合并结果，整份备份保存成功后再更新当前页面。返回 null 表示失败。
+export const importBackup = async ({ siteItems, settings = {} }, sitesStore, clickCountsStore) => {
+  if (!isSettings(settings) || (siteItems !== undefined && !isSiteList(siteItems))) return null
+  const changes = {}
+  for (const [key, field] of Object.entries(SETTINGS_KEYS)) {
+    if (!Object.hasOwn(settings, field)) continue
+    changes[key] = field === 'bgConfig' ? portableBackground(settings.bgConfig) : settings[field]
   }
-  const writes = Object.entries(settings)
-    .filter(([key]) => reverseMap[key])
-    .map(([key, value]) => setItem(reverseMap[key], value))
-  return Promise.all(writes)
+  const merged = siteItems && mergeSitesData(siteItems, get(sitesStore), get(clickCountsStore))
+  if (merged?.items) changes[STORAGE_KEY_SITES] = merged.items
+  if (merged?.clicks) changes[STORAGE_KEY_CLICKS] = merged.clicks
+
+  const cleanup = changes.newtab_bg && getItem('newtab_bg')?.imageFolders?.length && supportsWallpaperFolders()
+    ? () => wallpaperLibrary.retain(changes.newtab_bg.imageFolders)
+    : null
+  if (!await saveChanges(changes, cleanup)) return null
+  if (merged?.clicks) clickCountsStore.setAll(getItem(STORAGE_KEY_CLICKS))
+  if (merged?.items) sitesStore.setAll(getItem(STORAGE_KEY_SITES))
+  return merged?.importedCount ?? 0
 }
 
 export const getExportFilename = (type) => {

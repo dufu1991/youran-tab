@@ -33,7 +33,7 @@ export const normalizeSiteTree = (items) => {
       return {
         ...item,
         type: 'folder',
-        folderBgColor: item.folderBgColor || DEFAULT_FOLDER_BG,
+        folderBgColor: getFolderBackground(item),
         folderShowBackground: item.folderShowBackground ?? DEFAULT_FOLDER_SHOW_BACKGROUND,
         folderRadius: Number(item.folderRadius ?? DEFAULT_FOLDER_RADIUS),
         folderIconScale: Number(item.folderIconScale ?? DEFAULT_FOLDER_ICON_SCALE),
@@ -47,7 +47,8 @@ export const normalizeSiteTree = (items) => {
 }
 
 export const getFolderBackground = (folder) => {
-  return folder?.folderBgColor || DEFAULT_FOLDER_BG
+  const color = folder?.folderBgColor
+  return typeof color === 'string' && color ? color : DEFAULT_FOLDER_BG
 }
 
 export const getFolderShowBackground = (folder) => {
@@ -94,7 +95,7 @@ export const createFolderEntry = (data, existingId = crypto.randomUUID()) => {
     id: existingId,
     type: 'folder',
     name: data.name.trim(),
-    folderBgColor: data.folderBgColor || DEFAULT_FOLDER_BG,
+    folderBgColor: getFolderBackground(data),
     folderShowBackground: data.folderShowBackground ?? DEFAULT_FOLDER_SHOW_BACKGROUND,
     folderRadius: Number(data.folderRadius ?? DEFAULT_FOLDER_RADIUS),
     folderIconScale: Number(data.folderIconScale ?? DEFAULT_FOLDER_ICON_SCALE),

@@ -58,6 +58,13 @@ describe('getFolderStackSites', () => {
 })
 
 describe('folder icon defaults', () => {
+  test('修复已保存的错误颜色，避免重新打开页面时渲染失败', async () => {
+    const { DEFAULT_FOLDER_BG, getFolderForeground } = await import('./folders.js')
+    const [saved] = normalizeSiteTree([{ type: 'folder', name: '收藏', folderBgColor: 1234, items: [] }])
+    expect(saved.folderBgColor).toBe(DEFAULT_FOLDER_BG)
+    expect(getFolderForeground(saved)).toBe(getFolderForeground({}))
+  })
+
   test('new folders default to the grid icon', async () => {
     const { createFolderEntry } = await import('./folders.js')
     expect(createFolderEntry({ name: 'New', items: [] }).folderIconType).toBe('grid')

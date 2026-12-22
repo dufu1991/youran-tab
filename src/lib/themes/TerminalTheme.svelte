@@ -2,7 +2,7 @@
   import { onMount } from 'svelte'
   import { sites, theme, mode, showSettings, terminalConfig, doSearch, clickCounts } from '../stores.js'
   import { t, localeSetting, supportedLocales, localeNames } from '../i18n.js'
-  import { buildExportData, downloadJson, getExportFilename, detectImportData, isImportVersionSupported, getCurrentVersion, getImportSiteItems, importSitesData, importSettingsData } from '../dataTransfer.js'
+  import { buildExportData, downloadJson, getExportFilename, detectImportData, isImportVersionSupported, getCurrentVersion, getImportSiteItems, importBackup } from '../dataTransfer.js'
   import { flattenSites } from '../folders.js'
 
   let { dark = false, align = 'top' } = $props()
@@ -374,13 +374,14 @@
           push($t('terminal.versionMismatch', detected.version, getCurrentVersion()))
           return
         }
-        if (detected.hasSites) {
-          const siteItems = getImportSiteItems(detected)
-          const count = importSitesData(siteItems, sites, $sites, clickCounts)
-          push($t('terminal.importedSites', count))
+        const siteItems = detected.hasSites ? getImportSiteItems(detected) : undefined
+        const count = await importBackup({ siteItems, settings: detected.data.settings }, sites, clickCounts)
+        if (count === null) {
+          push($t('dataTransfer.saveFailed'))
+          return
         }
+        if (detected.hasSites) push($t('terminal.importedSites', count))
         if (detected.hasSettings) {
-          importSettingsData(detected.data.settings)
           push($t('terminal.importedSettings'))
           push($t('terminal.reloading'))
           setTimeout(() => location.reload(), 1500)

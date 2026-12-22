@@ -1,12 +1,12 @@
 <script>
   import { t } from './i18n.js'
   import { sites, clickCounts } from './stores.js'
-  import { detectImportData, isImportVersionSupported, getCurrentVersion, getImportSiteItems, importSitesData, importSettingsData } from './dataTransfer.js'
+  import { detectImportData, isImportVersionSupported, getCurrentVersion, getImportSiteItems, importBackup } from './dataTransfer.js'
 
   let { dark = false, onclose } = $props()
 
   let step = $state('select')
-  let detected = $state(null)
+  let detected = $state.raw(null)
   let importSitesChecked = $state(false)
   let importSettingsChecked = $state(false)
   let resultMessage = $state('')
@@ -46,33 +46,32 @@
     fileInput.click()
   }
 
-  const handleImport = async () => {
-    let sitesCount = 0
-    let settingsImported = false
-    let settingsSaved = Promise.resolve()
-
-    if (importSitesChecked && detected.hasSites) {
-      const siteItems = getImportSiteItems(detected)
-      sitesCount = importSitesData(siteItems, sites, $sites, clickCounts)
-    }
-
-    if (importSettingsChecked && detected.hasSettings) {
-      settingsSaved = importSettingsData(detected.data.settings)
-      settingsImported = true
+  const runImport = async () => {
+    if (step !== 'confirm') return
+    step = 'saving'
+    const siteItems = importSitesChecked ? getImportSiteItems(detected) : undefined
+    const settings = importSettingsChecked ? detected.data.settings : undefined
+    const count = await importBackup({ siteItems, settings }, sites, clickCounts)
+    if (count === null) {
+      errorMessage = $t('dataTransfer.saveFailed')
+      step = 'error'
+      return
     }
 
     const parts = []
-    if (importSitesChecked) parts.push($t('dataTransfer.importedSites', sitesCount))
-    if (settingsImported) parts.push($t('dataTransfer.importedSettings'))
+    if (siteItems) parts.push($t('dataTransfer.importedSites', count))
+    if (settings) parts.push($t('dataTransfer.importedSettings'))
     resultMessage = parts.join('\n')
     step = 'done'
 
-    if (settingsImported) {
-      // 设置写入完成并让结果提示停留一会儿后再刷新
-      await Promise.all([settingsSaved, new Promise((resolve) => setTimeout(resolve, 1500))])
-      location.reload()
-    }
+    if (settings) setTimeout(() => location.reload(), 1500)
   }
+
+  // 遇到未预期的导入异常时也要退出保存状态，允许用户关闭弹窗。
+  const handleImport = () => runImport().catch(() => {
+    errorMessage = $t('dataTransfer.importInvalid')
+    step = 'error'
+  })
 
   const btnClass = $derived(dark
     ? 'text-neutral-400 hover:bg-neutral-700'
@@ -82,11 +81,11 @@
     : 'bg-neutral-800 text-white hover:bg-neutral-700')
 </script>
 
-<svelte:window onkeydown={(e) => { if (e.key === 'Escape') onclose?.() }} />
+<svelte:window onkeydown={(e) => { if (e.key === 'Escape' && step !== 'saving') onclose?.() }} />
 
 <div class="fixed inset-0 bg-black/50 flex items-center justify-center z-100"
-  onclick={(e) => { if (e.target === e.currentTarget) onclose?.() }}
-  onkeydown={(e) => { if (e.key === 'Escape') onclose?.() }}
+  onclick={(e) => { if (e.target === e.currentTarget && step !== 'saving') onclose?.() }}
+  onkeydown={(e) => { if (e.key === 'Escape' && step !== 'saving') onclose?.() }}
   role="dialog" aria-modal="true" tabindex="-1"
 >
   <div class="rounded-xl p-6 w-88 shadow-2xl not-dark:bg-white dark:bg-neutral-800">
@@ -152,6 +151,8 @@
         >{$t('dataTransfer.importBtn')}</button>
       </div>
 
+    {:else if step === 'saving'}
+      <p role="status" class="text-sm">{$t('dataTransfer.saving')}</p>
     {:else if step === 'error'}
       <p class="text-sm mb-4 not-dark:text-red-600 dark:text-red-400">{errorMessage}</p>
       <div class="flex justify-end">
