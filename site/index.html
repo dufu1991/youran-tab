@@ -636,7 +636,7 @@
         </section>
         <section>
           <h2 class="text-xl font-semibold mb-3 text-white" data-i18n="privacy.storage.title">本地存储</h2>
-          <p data-i18n="privacy.storage.desc">本扩展使用浏览器的扩展存储（storage.local）保存你的站点和个性化设置。后台脚本会读取其中的站点列表，用于判断网页是否已加入和生成文件夹菜单，并通过它把右键加入的网页交给新标签页。从 0.5.0 之前的版本升级时，原来保存在 localStorage 中的数据会自动迁移过来，并在本地保留一份备份。这些数据完全存储在你的设备上，你可以随时通过扩展的导出功能备份数据，也可以通过卸载扩展清除所有数据。</p>
+          <p data-i18n="privacy.storage.desc">本扩展使用浏览器的扩展存储（storage.local）保存你的站点和个性化设置。后台脚本会读取其中的站点列表，用于判断网页是否已加入和生成文件夹菜单，并通过它把右键加入的网页交给新标签页。从 0.5.0 之前的版本升级时，原来保存在 localStorage 中的数据会自动迁移过来，并在本地保留一份备份。这些数据完全存储在你的设备上，你可以随时通过扩展的导出功能备份数据，也可以通过卸载扩展清除所有数据。壁纸文件夹仅申请只读权限。目录句柄、图片相对路径索引和下一张壁纸的缩放缓存仅保存在本机的 IndexedDB 中，不会上传。移除文件夹或重置设置会清理对应记录，原文件不受影响。</p>
         </section>
         <section>
           <h2 class="text-xl font-semibold mb-3 text-white" data-i18n="privacy.network.title">网络请求</h2>
@@ -767,7 +767,7 @@
         </section>
         <section>
           <h2 class="text-xl font-semibold mb-3 text-white" data-i18n="guide.background.title">背景设置</h2>
-          <p data-i18n="guide.background.desc" data-i18n-mode="html">除终端和极简主题外，其他主题都支持背景设置，共 6 种模式：<br />1. <strong>无</strong>：使用浏览器默认的新标签页背景色。便签主题在无背景时显示软木板。<br />2. <strong>纯色</strong>：亮色和暗色各预置 18 种颜色，也可以自定义颜色。<br />3. <strong>渐变</strong>：亮色和暗色各预置 18 种渐变，可以点击「随机渐变」继续生成。<br />4. <strong>图片</strong>：从本地上传，最多 18 张，只保存在本地。<br />5. <strong>动态</strong>：亮色和暗色各预置 18 种动态背景；系统开启「减弱动态效果」或页面不可见时会自动停止动画以节省电量。<br />6. <strong>随机</strong>（新用户默认）：在勾选的纯色、渐变、图片、动态中随机切换，每次打开新标签页或点击「换个背景」时重新选择。随机来源可选「每次生成」，每次都生成全新的背景；也可选「从预设中选」，只在已有预设和上传的图片中选择。<br />纯色、渐变和动态的预设不满意可以删除，新增时会重新生成，也可以一键「重新生成 18 种」。亮色和暗色模式的背景配置相互独立。</p>
+          <p data-i18n="guide.background.desc" data-i18n-mode="html">除终端和极简主题外，其他主题都支持背景设置，共 6 种模式：<br />1. <strong>无</strong>：使用浏览器默认的新标签页背景色。便签主题在无背景时显示软木板。<br />2. <strong>纯色</strong>：亮色和暗色各预置 18 种颜色，也可以自定义颜色。<br />3. <strong>渐变</strong>：亮色和暗色各预置 18 种渐变，可以点击「随机渐变」继续生成。<br />4. <strong>图片</strong>：手动添加最多 18 张本地图片。Chrome 和 Edge 还支持「文件夹随机」，可添加多个文件夹并分别选择是否包含子文件夹。每次打开新标签页或点击「换个背景」时随机选一张。距上次扫描满 5 分钟后，新标签页会在后台更新列表，也可以手动刷新。<br />5. <strong>动态</strong>：亮色和暗色各预置 18 种动态背景；系统开启「减弱动态效果」或页面不可见时会自动停止动画以节省电量。<br />6. <strong>随机</strong>（新用户默认）：在勾选的纯色、渐变、图片、动态中随机切换，每次打开新标签页或点击「换个背景」时重新选择。随机来源可选「每次生成」，每次都生成全新的背景；也可选「从预设中选」，从已有预设中选择。两种方式抽到图片时，都使用「图片」中设置的来源。<br />纯色、渐变和动态的预设不满意可以删除，新增时会重新生成，也可以一键「重新生成 18 种」。亮色和暗色模式的背景配置相互独立。</p>
         </section>
         <section>
           <h2 class="text-xl font-semibold mb-3 text-white" data-i18n="guide.theme.title">主题概览</h2>
@@ -815,7 +815,7 @@
         </section>
         <section>
           <h2 id="import-export" tabindex="-1" class="text-xl font-semibold mb-3 scroll-mt-24 text-white" data-i18n="guide.importexport.title">导入导出</h2>
-          <p data-i18n="guide.importexport.desc" data-i18n-mode="html">在设置中可以导出数据，导出时可选择「仅站点」「仅设置」或「站点 + 设置」，文件名会自动带上扩展版本号。站点数据包含文件夹结构、文件夹图标与样式以及内部网站。导入时，站点会与现有数据合并。同级同名文件夹会合并内容，保留已有文件夹的样式。主列表和各文件夹内分别合并名称和网址均相同的网站，保留最高点击次数。备份中的设置项会覆盖当前对应的设置，导入设置后页面自动刷新。来自更高版本的文件需要先升级扩展再导入。终端主题中也可以使用 <code class="px-1.5 py-0.5 rounded bg-neutral-800 text-green-400 text-sm">export [all|sites|settings]</code> 和 <code class="px-1.5 py-0.5 rounded bg-neutral-800 text-green-400 text-sm">import</code> 命令完成相同操作。</p>
+          <p data-i18n="guide.importexport.desc" data-i18n-mode="html">在设置中可以导出数据，导出时可选择「仅站点」「仅设置」或「站点 + 设置」，文件名会自动带上扩展版本号。站点数据包含文件夹结构、文件夹图标与样式以及内部网站。导入时，站点会与现有数据合并。同级同名文件夹会合并内容，保留已有文件夹的样式。主列表和各文件夹内分别合并名称和网址均相同的网站，保留最高点击次数。备份中的设置项会覆盖当前对应的设置，导入设置后页面自动刷新。来自更高版本的文件需要先升级扩展再导入。终端主题中也可以使用 <code class="px-1.5 py-0.5 rounded bg-neutral-800 text-green-400 text-sm">export [all|sites|settings]</code> 和 <code class="px-1.5 py-0.5 rounded bg-neutral-800 text-green-400 text-sm">import</code> 命令完成相同操作。<br />壁纸文件夹仅备份名称、标识和子文件夹选项，不含图片、路径或访问权限。换设备或授权失效后，请在「图片」中重新关联。</p>
         </section>
         <section>
           <h2 class="text-xl font-semibold mb-3 text-white" data-i18n="guide.browser.title">权限说明</h2>
